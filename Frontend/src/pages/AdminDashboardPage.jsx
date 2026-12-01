@@ -1,0 +1,1155 @@
+import { useEffect, useState } from 'react'
+import logoImg from '../assets/Logo.png'
+import { COURSES } from '../data/siteData'
+import { useRouter } from '../routerContext'
+import { api } from '../services/api'
+import AdminCertificatesTab from './admin/AdminCertificatesTab'
+import AdminCoursesTab from './admin/AdminCoursesTab'
+import AdminGalleryTab from './admin/AdminGalleryTab'
+import AdminLoginView from './admin/AdminLoginView'
+import AdminMaterialsTab from './admin/AdminMaterialsTab'
+import AdminOverviewTab from './admin/AdminOverviewTab'
+import AdminSettingsTab from './admin/AdminSettingsTab'
+import AdminSidebarIcon from './admin/AdminSidebarIcon'
+import AdminStudentsTab from './admin/AdminStudentsTab'
+import AdminVideosTab from './admin/AdminVideosTab'
+
+const ADMIN_TOKEN_KEY = 'sca_admin_token'
+
+function AdminDashboardPage({ onAuthChange }) {
+  const { navigate } = useRouter()
+  const [token, setToken] = useState(() => localStorage.getItem(ADMIN_TOKEN_KEY) || '')
+  const [admin, setAdmin] = useState(null)
+  const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem(ADMIN_TOKEN_KEY)))
+  const [activeTab, setActiveTab] = useState('overview')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
+
+  // Login form
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [statusMsg, setStatusMsg] = useState('')
+  const [error, setError] = useState('')
+  const [busyModal, setBusyModal] = useState(null)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  // Data lists
+  const [courses, setCourses] = useState([])
+  const [students, setStudents] = useState([])
+  const [materials, setMaterials] = useState([])
+  const [videos, setVideos] = useState([])
+  const [videoListTab, setVideoListTab] = useState('youtube')
+  const [galleryPhotos, setGalleryPhotos] = useState([])
+  const [certificates, setCertificates] = useState([])
+  const [dashboardData, setDashboardData] = useState(null)
+  const [breakdownChart, setBreakdownChart] = useState('studentsByCourse')
+
+  // Course CRUD form
+  const [editingCourseId, setEditingCourseId] = useState(null)
+  const [crsTitle, setCrsTitle] = useState('')
+  const [crsCategory, setCrsCategory] = useState('Office & Basics')
+  const [crsDuration, setCrsDuration] = useState('3 months')
+  const [crsLevel, setCrsLevel] = useState('Beginner')
+  const [crsMode, setCrsMode] = useState('Classroom / Online')
+  const [crsPrice, setCrsPrice] = useState('₹4,500')
+  const [crsDesc, setCrsDesc] = useState('')
+  const [crsHighlights, setCrsHighlights] = useState('')
+  const [crsFeatured, setCrsFeatured] = useState(true)
+  const [crsImage, setCrsImage] = useState(null)
+
+  // Student CRUD form
+  const [editingStudentId, setEditingStudentId] = useState(null)
+  const [stuName, setStuName] = useState('')
+  const [stuCourse, setStuCourse] = useState(COURSES[0].title)
+  const [stuPhone, setStuPhone] = useState('')
+  const [stuParentName, setStuParentName] = useState('')
+  const [stuParentPhone, setStuParentPhone] = useState('')
+  const [stuEmail, setStuEmail] = useState('')
+  const [stuBatch, setStuBatch] = useState('Morning 9 AM')
+  const [stuPass, setStuPass] = useState('')
+
+  // Material CRUD form
+  const [editingMaterialId, setEditingMaterialId] = useState(null)
+  const [matTitle, setMatTitle] = useState('')
+  const [matCourseId, setMatCourseId] = useState('')
+  const [matCourseFallback, setMatCourseFallback] = useState(COURSES[0].title)
+  const [matCategory, setMatCategory] = useState('Notes')
+  const [matDesc, setMatDesc] = useState('')
+  const [matFile, setMatFile] = useState(null)
+
+  // Video CRUD form
+  const [editingVideoId, setEditingVideoId] = useState(null)
+  const [vidSourceType, setVidSourceType] = useState('youtube')
+  const [vidTitle, setVidTitle] = useState('')
+  const [vidSection, setVidSection] = useState('Studio')
+  const [vidCategory, setVidCategory] = useState('YouTube Channel')
+  const [vidCourse, setVidCourse] = useState('')
+  const [vidYoutubeUrl, setVidYoutubeUrl] = useState('')
+  const [vidFile, setVidFile] = useState(null)
+  const [vidThumbFile, setVidThumbFile] = useState(null)
+  const [videoUploading, setVideoUploading] = useState(false)
+
+  // Gallery CRUD form
+  const [editingGalleryId, setEditingGalleryId] = useState(null)
+  const [galTitle, setGalTitle] = useState('')
+  const [galCategory, setGalCategory] = useState('Computer Lab')
+  const [galCaption, setGalCaption] = useState('')
+  const [galFile, setGalFile] = useState(null)
+
+  // Certificate CRUD form
+  const [editingCertId, setEditingCertId] = useState(null)
+  const [certNo, setCertNo] = useState('')
+  const [certStudentId, setCertStudentId] = useState('')
+  const [certStudentName, setCertStudentName] = useState('')
+  const [certCourse, setCertCourse] = useState(COURSES[0].title)
+  const [certGrade, setCertGrade] = useState('A+')
+  const [certIssueDate, setCertIssueDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [certRemarks, setCertRemarks] = useState('')
+  const [certFile, setCertFile] = useState(null)
+
+  // Replace credentials form
+  const [currPass, setCurrPass] = useState('')
+  const [newName, setNewName] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newPass, setNewPass] = useState('')
+  const [healthInfo, setHealthInfo] = useState(null)
+
+  useEffect(() => {
+    if (onAuthChange) onAuthChange(Boolean(admin))
+    return () => {
+      if (onAuthChange) onAuthChange(false)
+    }
+  }, [admin, onAuthChange])
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+
+    async function fetchAdminData() {
+      try {
+        const meRes = await api.getAdminMe(token)
+        if (!active) return
+        setAdmin(meRes.user)
+        setAuthChecking(false)
+      } catch (err) {
+        if (!active) return
+        setAuthChecking(false)
+        if (err?.status === 401 || err?.status === 403) {
+          localStorage.removeItem(ADMIN_TOKEN_KEY)
+          setToken('')
+          setAdmin(null)
+        }
+        return
+      }
+
+      const [dashRes, crsRes, stuRes, matRes, vidRes, galRes, certRes, hlthRes] =
+        await Promise.allSettled([
+          api.getAdminDashboard(token),
+          api.listCourses(),
+          api.listStudents(token),
+          api.listMaterials(token),
+          api.listVideos(),
+          api.listGallery(),
+          api.listCertificates(token),
+          api.getHealth(),
+        ])
+
+      if (!active) return
+
+      if (dashRes.status === 'fulfilled') setDashboardData(dashRes.value)
+      if (hlthRes.status === 'fulfilled') setHealthInfo(hlthRes.value)
+
+      if (crsRes.status === 'fulfilled') {
+        const loadedCourses = crsRes.value.courses || []
+        setCourses(loadedCourses)
+        if (loadedCourses.length > 0) {
+          setMatCourseId(loadedCourses[0].id)
+          setStuCourse(loadedCourses[0].title)
+          setCertCourse(loadedCourses[0].title)
+        }
+      }
+
+      if (stuRes.status === 'fulfilled') setStudents(stuRes.value.students || [])
+      if (matRes.status === 'fulfilled') setMaterials(matRes.value.materials || [])
+      if (vidRes.status === 'fulfilled') setVideos(vidRes.value.videos || [])
+      if (galRes.status === 'fulfilled') setGalleryPhotos(galRes.value.photos || [])
+      if (certRes.status === 'fulfilled') setCertificates(certRes.value.certificates || [])
+    }
+
+    fetchAdminData()
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  const refreshDashboard = async () => {
+    if (!token) return
+    try {
+      const dashRes = await api.getAdminDashboard(token)
+      setDashboardData(dashRes)
+    } catch {
+      // Ignore
+    }
+  }
+
+  const runAdminAction = async ({ loadingTitle, loadingSubtitle, successTitle }, actionFn) => {
+    setError('')
+    setStatusMsg('')
+    setBusyModal({
+      status: 'loading',
+      title: loadingTitle || 'Processing...',
+      subtitle: loadingSubtitle || 'Please wait while we upload and confirm...',
+    })
+    try {
+      const resultMsg = await actionFn()
+      if (resultMsg) setStatusMsg(resultMsg)
+      setBusyModal({
+        status: 'success',
+        title: successTitle || 'Confirmed!',
+        subtitle: resultMsg || 'Operation completed successfully.',
+      })
+      setTimeout(() => {
+        setBusyModal(null)
+      }, 1200)
+    } catch (err) {
+      setBusyModal(null)
+      setError(err.message)
+      if (String(err?.message).includes('timed out')) {
+        api.listStudents(token).then((res) => setStudents(res.students || [])).catch(() => {})
+      }
+    }
+  }
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: 'Signing In...',
+        loadingSubtitle: 'Verifying administrator credentials...',
+        successTitle: 'Signed In!',
+      },
+      async () => {
+        const res = await api.adminLogin(email, password)
+        localStorage.setItem(ADMIN_TOKEN_KEY, res.token)
+        setToken(res.token)
+        setAdmin(res.user)
+        setPassword('')
+        return 'Welcome back to Smart Admin Console.'
+      }
+    )
+  }
+
+  const handleLogout = () => {
+    const currentToken = token
+    localStorage.removeItem(ADMIN_TOKEN_KEY)
+    setToken('')
+    setAdmin(null)
+    setAuthChecking(false)
+    setActiveTab('overview')
+    setSidebarOpen(false)
+    setFormOpen(false)
+    setError('')
+    setStatusMsg('')
+    setCourses([])
+    setStudents([])
+    setMaterials([])
+    setVideos([])
+    setGalleryPhotos([])
+    setCertificates([])
+    setDashboardData(null)
+    if (currentToken) {
+      api.adminLogout(currentToken).catch(() => {})
+    }
+  }
+
+  const resetCourseForm = () => {
+    setEditingCourseId(null)
+    setCrsTitle('')
+    setCrsCategory('Office & Basics')
+    setCrsDuration('3 months')
+    setCrsLevel('Beginner')
+    setCrsMode('Classroom / Online')
+    setCrsPrice('₹4,500')
+    setCrsDesc('')
+    setCrsHighlights('')
+    setCrsFeatured(true)
+    setCrsImage(null)
+    setFormOpen(false)
+  }
+
+  const handleSaveCourse = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: editingCourseId ? 'Updating Course...' : 'Creating Course...',
+        loadingSubtitle: 'Uploading course details and image, please wait...',
+        successTitle: editingCourseId ? 'Course Updated!' : 'Course Added!',
+      },
+      async () => {
+        const fd = new FormData()
+        fd.append('title', crsTitle)
+        fd.append('category', crsCategory)
+        fd.append('duration', crsDuration)
+        fd.append('level', crsLevel)
+        fd.append('mode', crsMode)
+        fd.append('price', crsPrice)
+        fd.append('description', crsDesc)
+        fd.append('highlights', crsHighlights)
+        fd.append('featured', String(crsFeatured))
+        if (crsImage) fd.append('image', crsImage)
+
+        let msg = ''
+        if (editingCourseId) {
+          const res = await api.updateCourse(token, editingCourseId, fd)
+          setCourses((prev) => prev.map((c) => (c.id === editingCourseId ? res.course : c)))
+          msg = `Updated course "${res.course.title}".`
+        } else {
+          const res = await api.createCourse(token, fd)
+          setCourses((prev) => [res.course, ...prev])
+          if (!matCourseId) setMatCourseId(res.course.id)
+          msg = `Course "${res.course.title}" added successfully.`
+        }
+        resetCourseForm()
+        refreshDashboard()
+        return msg
+      }
+    )
+  }
+
+  const resetStudentForm = () => {
+    setEditingStudentId(null)
+    setStuName('')
+    setStuPhone('')
+    setStuParentName('')
+    setStuParentPhone('')
+    setStuEmail('')
+    setStuBatch('Morning 9 AM')
+    setStuPass('')
+    setFormOpen(false)
+  }
+
+  const handleSaveStudent = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: editingStudentId ? 'Updating Student...' : 'Registering Student...',
+        loadingSubtitle: 'Saving student profile and ID, please wait...',
+        successTitle: editingStudentId ? 'Student Updated!' : 'Student Registered!',
+      },
+      async () => {
+        let msg = ''
+        if (editingStudentId) {
+          const res = await api.updateStudent(token, editingStudentId, {
+            name: stuName,
+            course: stuCourse,
+            phone: stuPhone,
+            parentName: stuParentName,
+            parentPhone: stuParentPhone,
+            email: stuEmail || undefined,
+            batch: stuBatch,
+            password: stuPass || undefined,
+          })
+          setStudents((prev) => prev.map((s) => (s.id === editingStudentId ? res.student : s)))
+          msg = `Updated student ${res.student.studentId}.`
+        } else {
+          const res = await api.createStudent(token, {
+            name: stuName,
+            course: stuCourse,
+            phone: stuPhone,
+            parentName: stuParentName,
+            parentPhone: stuParentPhone,
+            email: stuEmail || undefined,
+            batch: stuBatch,
+            password: stuPass,
+          })
+          setStudents((prev) => [res.student, ...prev])
+          const mailInfo = res.emailNotification?.sent
+            ? ` Welcome notification sent to ${res.emailNotification.to}.`
+            : ''
+          msg = `Student ${res.student.name} (${res.student.studentId}) has been registered.${mailInfo}`
+        }
+        resetStudentForm()
+        refreshDashboard()
+        return msg
+      }
+    )
+  }
+
+  const resetMaterialForm = () => {
+    setEditingMaterialId(null)
+    setMatTitle('')
+    setMatCategory('Notes')
+    setMatDesc('')
+    setMatFile(null)
+    setFormOpen(false)
+  }
+
+  const handleSaveMaterial = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: editingMaterialId ? 'Updating Course PDF...' : 'Uploading Course PDF...',
+        loadingSubtitle: 'Uploading PDF to cloud storage and confirming...',
+        successTitle: editingMaterialId ? 'PDF Updated!' : 'PDF Uploaded!',
+      },
+      async () => {
+        const fd = new FormData()
+        fd.append('title', matTitle)
+        if (courses.length > 0 && matCourseId) {
+          fd.append('courseId', matCourseId)
+        } else {
+          fd.append('course', matCourseFallback)
+        }
+        fd.append('category', matCategory)
+        fd.append('description', matDesc)
+        if (matFile) fd.append('file', matFile)
+
+        let msg = ''
+        if (editingMaterialId) {
+          const res = await api.updateMaterial(token, editingMaterialId, fd)
+          setMaterials((prev) =>
+            prev.map((m) => (m.id === editingMaterialId ? res.material : m))
+          )
+          msg = `Updated material "${res.material.title}".`
+        } else {
+          const res = await api.uploadMaterial(token, fd)
+          setMaterials((prev) => [res.material, ...prev])
+          msg = `Uploaded PDF material "${res.material.title}" under "${res.material.course}".`
+        }
+        resetMaterialForm()
+        refreshDashboard()
+        return msg
+      }
+    )
+  }
+
+  const resetVideoForm = () => {
+    setEditingVideoId(null)
+    setVidSourceType('youtube')
+    setVidTitle('')
+    setVidSection('Studio')
+    setVidCategory('YouTube Channel')
+    setVidCourse('')
+    setVidYoutubeUrl('')
+    setVidFile(null)
+    setVidThumbFile(null)
+    setFormOpen(false)
+  }
+
+  const handleSaveVideo = async (e) => {
+    e.preventDefault()
+    setVideoUploading(true)
+    await runAdminAction(
+      {
+        loadingTitle: editingVideoId ? 'Updating Video...' : 'Uploading Video...',
+        loadingSubtitle: 'Uploading video and thumbnail to cloud storage, please wait...',
+        successTitle: editingVideoId ? 'Video Updated!' : 'Video Published!',
+      },
+      async () => {
+        try {
+          let msg = ''
+          if (vidSourceType === 'cloudinary' && !editingVideoId && vidFile && vidThumbFile) {
+            let usedDirect = false
+            try {
+              const [vidSig, thumbSig] = await Promise.all([
+                api.getVideoUploadSignature(token, 'video'),
+                api.getVideoUploadSignature(token, 'thumbnail'),
+              ])
+              const [uploadedVid, uploadedThumb] = await Promise.all([
+                api.uploadDirectToCloudinary(vidFile, vidSig, 'video'),
+                api.uploadDirectToCloudinary(vidThumbFile, thumbSig, 'image'),
+              ])
+              const secs = Number(uploadedVid.duration) || 0
+              const duration =
+                secs > 0
+                  ? `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(Math.floor(secs % 60)).padStart(2, '0')}`
+                  : ''
+
+              const res = await api.uploadVideo(token, {
+                title: vidTitle,
+                section: vidSection,
+                category: vidCategory,
+                course: vidCourse,
+                sourceType: 'cloudinary',
+                videoUrl: uploadedVid.secure_url,
+                thumbnailUrl: uploadedThumb.secure_url,
+                cloudinaryPublicId: uploadedVid.public_id,
+                duration,
+              })
+              setVideos((prev) => [res.video, ...prev])
+              msg = `Uploaded video "${res.video.title}" with thumbnail.`
+              usedDirect = true
+            } catch (directErr) {
+              if (!String(directErr.message).includes('Route not found')) {
+                throw directErr
+              }
+            }
+
+            if (!usedDirect) {
+              const fd = new FormData()
+              fd.append('title', vidTitle)
+              fd.append('section', vidSection)
+              fd.append('category', vidCategory)
+              fd.append('course', vidCourse)
+              fd.append('sourceType', 'cloudinary')
+              fd.append('video', vidFile)
+              fd.append('thumbnail', vidThumbFile)
+              const res = await api.uploadVideo(token, fd)
+              setVideos((prev) => [res.video, ...prev])
+              msg = `Uploaded video "${res.video.title}" with thumbnail.`
+            }
+          } else {
+            const fd = new FormData()
+            fd.append('title', vidTitle)
+            fd.append('section', vidSection)
+            fd.append('category', vidCategory)
+            fd.append('course', vidCourse)
+            fd.append('sourceType', vidSourceType)
+            if (vidSourceType === 'youtube') {
+              fd.append('youtubeUrl', vidYoutubeUrl)
+            } else if (vidFile) {
+              fd.append('video', vidFile)
+            }
+            if (vidThumbFile) {
+              fd.append('thumbnail', vidThumbFile)
+            }
+
+            if (editingVideoId) {
+              const res = await api.updateVideo(token, editingVideoId, fd)
+              setVideos((prev) => prev.map((v) => (v.id === editingVideoId ? res.video : v)))
+              msg = `Updated video "${res.video.title}".`
+            } else {
+              const res = await api.uploadVideo(token, fd)
+              setVideos((prev) => [res.video, ...prev])
+              msg = `Added video "${res.video.title}" with thumbnail.`
+            }
+          }
+          resetVideoForm()
+          refreshDashboard()
+          return msg
+        } finally {
+          setVideoUploading(false)
+        }
+      }
+    )
+  }
+
+  const resetGalleryForm = () => {
+    setEditingGalleryId(null)
+    setGalTitle('')
+    setGalCategory('Computer Lab')
+    setGalCaption('')
+    setGalFile(null)
+    setFormOpen(false)
+  }
+
+  const resetCertForm = () => {
+    setEditingCertId(null)
+    setCertNo('')
+    setCertStudentId('')
+    setCertStudentName('')
+    setCertGrade('A+')
+    setCertIssueDate(new Date().toISOString().slice(0, 10))
+    setCertRemarks('')
+    setCertFile(null)
+    setFormOpen(false)
+  }
+
+  const handleSaveCertificate = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: editingCertId ? 'Updating Certificate...' : 'Issuing Certificate...',
+        loadingSubtitle: 'Uploading certificate file and saving record, please wait...',
+        successTitle: editingCertId ? 'Certificate Updated!' : 'Certificate Issued!',
+      },
+      async () => {
+        const fd = new FormData()
+        if (certNo.trim()) fd.append('certificateNo', certNo.trim())
+        fd.append('studentId', certStudentId)
+        fd.append('studentName', certStudentName)
+        fd.append('course', certCourse)
+        fd.append('grade', certGrade)
+        fd.append('issueDate', certIssueDate)
+        fd.append('remarks', certRemarks)
+        if (certFile) fd.append('file', certFile)
+
+        let msg = ''
+        if (editingCertId) {
+          const res = await api.updateCertificate(token, editingCertId, fd)
+          setCertificates((prev) =>
+            prev.map((c) => (c.id === editingCertId ? res.certificate : c))
+          )
+          msg = `Updated certificate ${res.certificate.certificateNo}.`
+        } else {
+          const res = await api.uploadCertificate(token, fd)
+          setCertificates((prev) => [res.certificate, ...prev])
+          msg = `Issued certificate ${res.certificate.certificateNo} for ${res.certificate.studentName} (${res.certificate.studentId}).`
+        }
+        resetCertForm()
+        refreshDashboard()
+        return msg
+      }
+    )
+  }
+
+  const handleSaveGallery = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: editingGalleryId ? 'Updating Photo...' : 'Uploading Gallery Photo...',
+        loadingSubtitle: 'Uploading photo to cloud storage, please wait...',
+        successTitle: editingGalleryId ? 'Photo Updated!' : 'Photo Uploaded!',
+      },
+      async () => {
+        const fd = new FormData()
+        fd.append('title', galTitle)
+        fd.append('category', galCategory)
+        fd.append('caption', galCaption)
+        if (galFile) fd.append('image', galFile)
+
+        let msg = ''
+        if (editingGalleryId) {
+          const res = await api.updateGalleryPhoto(token, editingGalleryId, fd)
+          setGalleryPhotos((prev) =>
+            prev.map((p) => (p.id === editingGalleryId ? res.photo : p))
+          )
+          msg = `Updated gallery photo "${res.photo.title}".`
+        } else {
+          const res = await api.uploadGalleryPhoto(token, fd)
+          setGalleryPhotos((prev) => [res.photo, ...prev])
+          msg = `Uploaded gallery photo "${res.photo.title}" to Cloudinary.`
+        }
+        resetGalleryForm()
+        refreshDashboard()
+        return msg
+      }
+    )
+  }
+
+  const handleReplaceCredentials = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: 'Updating Credentials...',
+        loadingSubtitle: 'Saving new admin credentials, please wait...',
+        successTitle: 'Credentials Updated!',
+      },
+      async () => {
+        const res = await api.replaceAdminCredentials(token, {
+          currentPassword: currPass,
+          newName: newName || undefined,
+          newEmail: newEmail || undefined,
+          newPassword: newPass || undefined,
+        })
+        localStorage.setItem(ADMIN_TOKEN_KEY, res.token)
+        setToken(res.token)
+        setAdmin(res.user)
+        setCurrPass('')
+        setNewName('')
+        setNewEmail('')
+        setNewPass('')
+        return 'Admin credentials updated successfully.'
+      }
+    )
+  }
+
+  const busyOverlayElement = busyModal ? (
+    <div className="admin-busy-backdrop" role="status" aria-live="polite" aria-busy={busyModal.status === 'loading'}>
+      <div className="admin-busy-card">
+        {busyModal.status === 'loading' ? (
+          <div className="admin-busy-spinner" aria-hidden="true" />
+        ) : (
+          <div className="admin-busy-check" aria-hidden="true">✓</div>
+        )}
+        <h3>{busyModal.title}</h3>
+        {busyModal.subtitle && <p>{busyModal.subtitle}</p>}
+      </div>
+    </div>
+  ) : null
+
+  if (!admin) {
+    return (
+      <AdminLoginView
+        authChecking={authChecking}
+        token={token}
+        error={error}
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        onSubmit={handleAdminLogin}
+        busyOverlayElement={busyOverlayElement}
+      />
+    )
+  }
+
+  const selectableCourseNames =
+    courses.length > 0 ? courses.map((c) => c.title) : COURSES.map((c) => c.title)
+
+  const navItems = [
+    { id: 'overview', label: 'Dashboard', count: null },
+    { id: 'courses', label: 'Courses', count: courses.length },
+    { id: 'materials', label: 'Course PDFs', count: materials.length },
+    { id: 'students', label: 'Students', count: students.length },
+    { id: 'gallery', label: 'Gallery', count: galleryPhotos.length },
+    { id: 'videos', label: 'Videos', count: videos.length },
+    { id: 'certificates', label: 'Certificates', count: certificates.length },
+    { id: 'account', label: 'Settings', count: null },
+  ]
+
+  const currentNav = navItems.find((item) => item.id === activeTab) || navItems[0]
+
+  const selectTab = (id, openFormDirectly = false) => {
+    setActiveTab(id)
+    setSidebarOpen(false)
+    setError('')
+    setStatusMsg('')
+    setSearchTerm('')
+    setFormOpen(openFormDirectly)
+  }
+
+  const query = searchTerm.trim().toLowerCase()
+  const filteredCourses = courses.filter(
+    (c) => !query || c.title.toLowerCase().includes(query) || c.category.toLowerCase().includes(query)
+  )
+  const filteredMaterials = materials.filter(
+    (m) => !query || m.title.toLowerCase().includes(query) || m.course.toLowerCase().includes(query)
+  )
+  const filteredStudents = students.filter(
+    (s) =>
+      !query ||
+      s.name.toLowerCase().includes(query) ||
+      s.studentId.toLowerCase().includes(query) ||
+      s.course.toLowerCase().includes(query)
+  )
+  const filteredVideos = videos.filter(
+    (v) => !query || v.title.toLowerCase().includes(query) || v.section.toLowerCase().includes(query)
+  )
+  const filteredGallery = galleryPhotos.filter(
+    (g) => !query || g.title.toLowerCase().includes(query) || g.category.toLowerCase().includes(query)
+  )
+  const filteredCertificates = certificates.filter(
+    (c) =>
+      !query ||
+      c.certificateNo.toLowerCase().includes(query) ||
+      c.studentId.toLowerCase().includes(query) ||
+      c.studentName.toLowerCase().includes(query) ||
+      c.course.toLowerCase().includes(query)
+  )
+
+  return (
+    <div className="dash-shell">
+      {busyOverlayElement}
+      <aside className={`dash-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
+        <div className="dash-sidebar-header">
+          <img src={logoImg} alt="Smart Logo" className="dash-sidebar-logo" />
+          <div>
+            <strong>Smart</strong>
+            <span>Admin Console</span>
+          </div>
+          <button
+            type="button"
+            className="dash-sidebar-close"
+            aria-label="Close sidebar"
+            onClick={() => setSidebarOpen(false)}
+          >
+            ×
+          </button>
+        </div>
+
+        <nav className="dash-sidebar-nav" aria-label="Admin dashboard navigation">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`dash-nav-btn ${activeTab === item.id ? 'is-active' : ''}`}
+              onClick={() => selectTab(item.id)}
+            >
+              <span className="dash-nav-label">
+                <AdminSidebarIcon id={item.id} />
+                <span>{item.label}</span>
+              </span>
+              {item.count !== null && <span className="dash-nav-count">{item.count}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="dash-sidebar-footer">
+          <div className="dash-user-mini">
+            <strong>{admin.name || 'Academy Admin'}</strong>
+            <span>{admin.email}</span>
+          </div>
+          <div className="dash-sidebar-actions">
+            <button type="button" className="dash-side-btn-ghost" onClick={() => navigate('/')}>
+              View Website
+            </button>
+            <button type="button" className="dash-side-btn-danger" onClick={handleLogout}>
+              Logout
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="dash-main">
+        <div className="dash-topbar">
+          <div className="dash-topbar-left">
+            <button
+              type="button"
+              className="dash-mobile-toggle"
+              aria-label="Open menu"
+              onClick={() => setSidebarOpen(true)}
+            >
+              ☰
+            </button>
+            <div>
+              <h1>{currentNav.label}</h1>
+              <p>Smart Computer Academy &amp; Creative Studio</p>
+            </div>
+          </div>
+
+          <div className="dash-topbar-right">
+            <span className="dash-status-pill">DB: {healthInfo?.database || 'SCA'}</span>
+            <span className={`dash-status-pill ${healthInfo?.cloudinaryConfigured ? 'is-ok' : 'is-warn'}`}>
+              Cloudinary: {healthInfo?.cloudinaryConfigured ? 'Ready' : 'Setup Needed'}
+            </span>
+          </div>
+        </div>
+
+        <div className="dash-content">
+          {error && (
+            <div className="portal-alert-error portal-alert-flex" role="alert">
+              <span>{error}</span>
+              <button type="button" className="alert-dismiss-btn" aria-label="Dismiss alert" onClick={() => setError('')}>
+                ×
+              </button>
+            </div>
+          )}
+          {statusMsg && (
+            <div className="portal-alert-success portal-alert-flex" role="status">
+              <span>✓ {statusMsg}</span>
+              <button type="button" className="alert-dismiss-btn" aria-label="Dismiss message" onClick={() => setStatusMsg('')}>
+                ×
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'overview' && (
+            <AdminOverviewTab
+              admin={admin}
+              dashboardData={dashboardData}
+              healthInfo={healthInfo}
+              courses={courses}
+              materials={materials}
+              students={students}
+              galleryPhotos={galleryPhotos}
+              videos={videos}
+              certificates={certificates}
+              breakdownChart={breakdownChart}
+              setBreakdownChart={setBreakdownChart}
+              selectTab={selectTab}
+            />
+          )}
+
+          {activeTab === 'courses' && (
+            <AdminCoursesTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetCourseForm={resetCourseForm}
+              handleSaveCourse={handleSaveCourse}
+              editingCourseId={editingCourseId}
+              setEditingCourseId={setEditingCourseId}
+              crsTitle={crsTitle}
+              setCrsTitle={setCrsTitle}
+              crsCategory={crsCategory}
+              setCrsCategory={setCrsCategory}
+              crsDuration={crsDuration}
+              setCrsDuration={setCrsDuration}
+              crsLevel={crsLevel}
+              setCrsLevel={setCrsLevel}
+              crsMode={crsMode}
+              setCrsMode={setCrsMode}
+              crsPrice={crsPrice}
+              setCrsPrice={setCrsPrice}
+              crsDesc={crsDesc}
+              setCrsDesc={setCrsDesc}
+              crsHighlights={crsHighlights}
+              setCrsHighlights={setCrsHighlights}
+              crsFeatured={crsFeatured}
+              setCrsFeatured={setCrsFeatured}
+              setCrsImage={setCrsImage}
+              filteredCourses={filteredCourses}
+              onDeleteCourse={(c) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting Course...',
+                    loadingSubtitle: `Removing "${c.title}"...`,
+                    successTitle: 'Course Deleted!',
+                  },
+                  async () => {
+                    await api.deleteCourse(token, c.id)
+                    setCourses((prev) => prev.filter((item) => item.id !== c.id))
+                    refreshDashboard()
+                    return `Course "${c.title}" has been deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'materials' && (
+            <AdminMaterialsTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetMaterialForm={resetMaterialForm}
+              handleSaveMaterial={handleSaveMaterial}
+              editingMaterialId={editingMaterialId}
+              setEditingMaterialId={setEditingMaterialId}
+              matTitle={matTitle}
+              setMatTitle={setMatTitle}
+              courses={courses}
+              matCourseId={matCourseId}
+              setMatCourseId={setMatCourseId}
+              matCourseFallback={matCourseFallback}
+              setMatCourseFallback={setMatCourseFallback}
+              selectableCourseNames={selectableCourseNames}
+              matCategory={matCategory}
+              setMatCategory={setMatCategory}
+              matDesc={matDesc}
+              setMatDesc={setMatDesc}
+              setMatFile={setMatFile}
+              filteredMaterials={filteredMaterials}
+              onDeleteMaterial={(m) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting PDF...',
+                    loadingSubtitle: `Removing "${m.title}"...`,
+                    successTitle: 'PDF Deleted!',
+                  },
+                  async () => {
+                    await api.deleteMaterial(token, m.id)
+                    setMaterials((prev) => prev.filter((item) => item.id !== m.id))
+                    refreshDashboard()
+                    return `Study material "${m.title}" has been deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'students' && (
+            <AdminStudentsTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetStudentForm={resetStudentForm}
+              handleSaveStudent={handleSaveStudent}
+              editingStudentId={editingStudentId}
+              setEditingStudentId={setEditingStudentId}
+              stuName={stuName}
+              setStuName={setStuName}
+              stuCourse={stuCourse}
+              setStuCourse={setStuCourse}
+              selectableCourseNames={selectableCourseNames}
+              stuPhone={stuPhone}
+              setStuPhone={setStuPhone}
+              stuParentName={stuParentName}
+              setStuParentName={setStuParentName}
+              stuParentPhone={stuParentPhone}
+              setStuParentPhone={setStuParentPhone}
+              stuBatch={stuBatch}
+              setStuBatch={setStuBatch}
+              stuEmail={stuEmail}
+              setStuEmail={setStuEmail}
+              stuPass={stuPass}
+              setStuPass={setStuPass}
+              filteredStudents={filteredStudents}
+              onToggleStudentStatus={(s) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Updating Status...',
+                    loadingSubtitle: `Updating ${s.studentId}...`,
+                    successTitle: 'Status Updated!',
+                  },
+                  async () => {
+                    const res = await api.updateStudentStatus(token, s.id, !s.isActive)
+                    setStudents((prev) =>
+                      prev.map((item) => (item.id === s.id ? res.student : item))
+                    )
+                    refreshDashboard()
+                    return `Student ${s.studentId} is now ${res.student.isActive ? 'Active' : 'Inactive'}.`
+                  }
+                )
+              }
+              onDeleteStudent={(s) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Removing Student...',
+                    loadingSubtitle: `Deleting ${s.name} (${s.studentId})...`,
+                    successTitle: 'Student Removed!',
+                  },
+                  async () => {
+                    await api.deleteStudent(token, s.id)
+                    setStudents((prev) => prev.filter((item) => item.id !== s.id))
+                    refreshDashboard()
+                    return `Student ${s.name} (${s.studentId}) has been removed.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'videos' && (
+            <AdminVideosTab
+              videoListTab={videoListTab}
+              setVideoListTab={setVideoListTab}
+              vidSourceType={vidSourceType}
+              setVidSourceType={setVidSourceType}
+              filteredVideos={filteredVideos}
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetVideoForm={resetVideoForm}
+              handleSaveVideo={handleSaveVideo}
+              editingVideoId={editingVideoId}
+              setEditingVideoId={setEditingVideoId}
+              vidTitle={vidTitle}
+              setVidTitle={setVidTitle}
+              vidSection={vidSection}
+              setVidSection={setVidSection}
+              vidCategory={vidCategory}
+              setVidCategory={setVidCategory}
+              vidCourse={vidCourse}
+              setVidCourse={setVidCourse}
+              vidYoutubeUrl={vidYoutubeUrl}
+              setVidYoutubeUrl={setVidYoutubeUrl}
+              setVidFile={setVidFile}
+              setVidThumbFile={setVidThumbFile}
+              videoUploading={videoUploading}
+              onDeleteVideo={(v) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting Video...',
+                    loadingSubtitle: `Removing "${v.title}"...`,
+                    successTitle: 'Video Deleted!',
+                  },
+                  async () => {
+                    await api.deleteVideo(token, v.id)
+                    setVideos((prev) => prev.filter((item) => item.id !== v.id))
+                    refreshDashboard()
+                    return `Video "${v.title}" has been deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'gallery' && (
+            <AdminGalleryTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetGalleryForm={resetGalleryForm}
+              handleSaveGallery={handleSaveGallery}
+              editingGalleryId={editingGalleryId}
+              setEditingGalleryId={setEditingGalleryId}
+              galTitle={galTitle}
+              setGalTitle={setGalTitle}
+              galCategory={galCategory}
+              setGalCategory={setGalCategory}
+              galCaption={galCaption}
+              setGalCaption={setGalCaption}
+              setGalFile={setGalFile}
+              filteredGallery={filteredGallery}
+              onDeleteGalleryPhoto={(p) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting Photo...',
+                    loadingSubtitle: `Removing "${p.title}"...`,
+                    successTitle: 'Photo Deleted!',
+                  },
+                  async () => {
+                    await api.deleteGalleryPhoto(token, p.id)
+                    setGalleryPhotos((prev) => prev.filter((item) => item.id !== p.id))
+                    refreshDashboard()
+                    return `Gallery photo "${p.title}" has been deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'certificates' && (
+            <AdminCertificatesTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetCertForm={resetCertForm}
+              handleSaveCertificate={handleSaveCertificate}
+              editingCertId={editingCertId}
+              setEditingCertId={setEditingCertId}
+              students={students}
+              certStudentId={certStudentId}
+              setCertStudentId={setCertStudentId}
+              certStudentName={certStudentName}
+              setCertStudentName={setCertStudentName}
+              certCourse={certCourse}
+              setCertCourse={setCertCourse}
+              selectableCourseNames={selectableCourseNames}
+              certNo={certNo}
+              setCertNo={setCertNo}
+              certGrade={certGrade}
+              setCertGrade={setCertGrade}
+              certIssueDate={certIssueDate}
+              setCertIssueDate={setCertIssueDate}
+              certRemarks={certRemarks}
+              setCertRemarks={setCertRemarks}
+              setCertFile={setCertFile}
+              filteredCertificates={filteredCertificates}
+              onDeleteCertificate={(c) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting Certificate...',
+                    loadingSubtitle: `Removing "${c.certificateNo}"...`,
+                    successTitle: 'Certificate Deleted!',
+                  },
+                  async () => {
+                    await api.deleteCertificate(token, c.id)
+                    setCertificates((prev) => prev.filter((item) => item.id !== c.id))
+                    refreshDashboard()
+                    return `Certificate "${c.certificateNo}" has been deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'account' && (
+            <AdminSettingsTab
+              admin={admin}
+              currPass={currPass}
+              setCurrPass={setCurrPass}
+              newName={newName}
+              setNewName={setNewName}
+              newEmail={newEmail}
+              setNewEmail={setNewEmail}
+              newPass={newPass}
+              setNewPass={setNewPass}
+              onSubmit={handleReplaceCredentials}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default AdminDashboardPage
