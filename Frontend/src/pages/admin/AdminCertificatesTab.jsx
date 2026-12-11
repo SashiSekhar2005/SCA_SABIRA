@@ -1,3 +1,5 @@
+import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../components/AdminListControls'
+
 function AdminCertificatesTab({
   searchTerm,
   setSearchTerm,
@@ -27,6 +29,16 @@ function AdminCertificatesTab({
   filteredCertificates,
   onDeleteCertificate,
 }) {
+  const {
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    pagedItems: pagedCertificates,
+  } = usePaginatedView(filteredCertificates, 'list', 5)
+
   return (
     <div className="dash-fullpage-section">
       <div className="dash-section-toolbar">
@@ -37,17 +49,20 @@ function AdminCertificatesTab({
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <button
-          type="button"
-          className="btn-add-plus"
-          onClick={() => {
-            if (formOpen) resetCertForm()
-            else setFormOpen(true)
-          }}
-        >
-          <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
-          <span>{formOpen ? 'Back to Certificates' : 'Add Certificate'}</span>
-        </button>
+        <div className="dash-toolbar-right-group">
+          {!formOpen && <ViewToggleButtons viewMode={viewMode} setViewMode={setViewMode} />}
+          <button
+            type="button"
+            className="btn-add-plus"
+            onClick={() => {
+              if (formOpen) resetCertForm()
+              else setFormOpen(true)
+            }}
+          >
+            <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
+            <span>{formOpen ? 'Back to Certificates' : 'Add Certificate'}</span>
+          </button>
+        </div>
       </div>
 
       {formOpen ? (
@@ -167,6 +182,41 @@ function AdminCertificatesTab({
         <div className="portal-list-panel">
           {filteredCertificates.length === 0 ? (
             <p className="portal-empty">No certificates issued yet. Click &quot;+ Add Certificate&quot; to upload one.</p>
+          ) : viewMode === 'grid' ? (
+            <div className="dash-fullpage-grid">
+              {pagedCertificates.map((c) => (
+                <article key={c.id} className="dash-item-card">
+                  <div className="dash-item-body">
+                    <span className="modal-badge">{c.certificateNo}</span>
+                    <h4>{c.studentName}</h4>
+                    <p>{c.studentId} · <strong>{c.course}</strong></p>
+                    <p>Grade: {c.grade || 'A+'} · {c.issueDate ? String(c.issueDate).slice(0, 10) : '-'}</p>
+                    <div className="admin-actions-row">
+                      <a href={c.fileUrl} target="_blank" rel="noopener noreferrer" className="btn-action-open">Open</a>
+                      <button
+                        type="button"
+                        className="btn-action-edit"
+                        onClick={() => {
+                          setEditingCertId(c.id)
+                          setCertNo(c.certificateNo || '')
+                          setCertStudentId(c.studentId || '')
+                          setCertStudentName(c.studentName || '')
+                          setCertCourse(c.course || selectableCourseNames[0])
+                          setCertGrade(c.grade || 'A+')
+                          setCertIssueDate(c.issueDate ? String(c.issueDate).slice(0, 10) : '')
+                          setCertRemarks(c.remarks || '')
+                          setCertFile(null)
+                          setFormOpen(true)
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button type="button" className="btn-action-delete" onClick={() => onDeleteCertificate(c)}>Delete</button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-data-table">
@@ -183,9 +233,9 @@ function AdminCertificatesTab({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredCertificates.map((c, idx) => (
+                  {pagedCertificates.map((c, idx) => (
                     <tr key={c.id}>
-                      <td className="nowrap-cell"><strong>{idx + 1}</strong></td>
+                      <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
                       <td><strong>{c.certificateNo}</strong></td>
                       <td>{c.studentId}</td>
                       <td>{c.studentName}</td>
@@ -235,6 +285,13 @@ function AdminCertificatesTab({
               </table>
             </div>
           )}
+          <PaginationBar
+            totalItems={filteredCertificates.length}
+            page={page}
+            pageSize={pageSize}
+            setPage={setPage}
+            setPageSize={setPageSize}
+          />
         </div>
       )}
     </div>

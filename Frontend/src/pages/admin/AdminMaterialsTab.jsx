@@ -1,3 +1,5 @@
+import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../components/AdminListControls'
+
 function AdminMaterialsTab({
   searchTerm,
   setSearchTerm,
@@ -23,6 +25,16 @@ function AdminMaterialsTab({
   filteredMaterials,
   onDeleteMaterial,
 }) {
+  const {
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    pagedItems: pagedMaterials,
+  } = usePaginatedView(filteredMaterials, 'list', 5)
+
   return (
     <div className="dash-fullpage-section">
       <div className="dash-section-toolbar">
@@ -33,17 +45,20 @@ function AdminMaterialsTab({
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <button
-          type="button"
-          className="btn-add-plus"
-          onClick={() => {
-            if (formOpen) resetMaterialForm()
-            else setFormOpen(true)
-          }}
-        >
-          <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
-          <span>{formOpen ? 'Back to PDFs' : 'Add Course PDF'}</span>
-        </button>
+        <div className="dash-toolbar-right-group">
+          {!formOpen && <ViewToggleButtons viewMode={viewMode} setViewMode={setViewMode} />}
+          <button
+            type="button"
+            className="btn-add-plus"
+            onClick={() => {
+              if (formOpen) resetMaterialForm()
+              else setFormOpen(true)
+            }}
+          >
+            <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
+            <span>{formOpen ? 'Back to PDFs' : 'Add Course PDF'}</span>
+          </button>
+        </div>
       </div>
 
       {formOpen ? (
@@ -101,6 +116,40 @@ function AdminMaterialsTab({
         <div className="portal-list-panel">
           {filteredMaterials.length === 0 ? (
             <p className="portal-empty">No study materials found. Click &quot;+ Add Course PDF&quot; to upload.</p>
+          ) : viewMode === 'grid' ? (
+            <div className="dash-fullpage-grid">
+              {pagedMaterials.map((m) => (
+                <article key={m.id} className="dash-item-card">
+                  <div className="dash-item-body">
+                    <span className="modal-badge">{m.category}</span>
+                    <h4>{m.title}</h4>
+                    <p>Course: <strong>{m.course}</strong></p>
+                    {m.description && <p>{m.description}</p>}
+                    <div className="admin-actions-row">
+                      <a href={m.fileUrl} target="_blank" rel="noopener noreferrer" className="btn-action-view">Open</a>
+                      <button
+                        type="button"
+                        className="btn-action-edit"
+                        onClick={() => {
+                          setEditingMaterialId(m.id)
+                          setMatTitle(m.title)
+                          setMatCategory(m.category)
+                          setMatDesc(m.description || '')
+                          if (m.courseId) setMatCourseId(m.courseId)
+                          else setMatCourseFallback(m.course)
+                          setFormOpen(true)
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button type="button" className="btn-action-delete" onClick={() => onDeleteMaterial(m)}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-data-table">
@@ -114,9 +163,9 @@ function AdminMaterialsTab({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredMaterials.map((m, idx) => (
+                  {pagedMaterials.map((m, idx) => (
                     <tr key={m.id}>
-                      <td className="nowrap-cell"><strong>{idx + 1}</strong></td>
+                      <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
                       <td>
                         <strong>{m.title}</strong>
                         {m.description && (
@@ -167,6 +216,13 @@ function AdminMaterialsTab({
               </table>
             </div>
           )}
+          <PaginationBar
+            totalItems={filteredMaterials.length}
+            page={page}
+            pageSize={pageSize}
+            setPage={setPage}
+            setPageSize={setPageSize}
+          />
         </div>
       )}
     </div>

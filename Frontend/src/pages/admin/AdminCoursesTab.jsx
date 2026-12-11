@@ -1,5 +1,7 @@
 import { COURSE_CATEGORIES } from '../../data/siteData'
 
+import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../components/AdminListControls'
+
 function AdminCoursesTab({
   searchTerm,
   setSearchTerm,
@@ -31,6 +33,16 @@ function AdminCoursesTab({
   filteredCourses,
   onDeleteCourse,
 }) {
+  const {
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    pagedItems: pagedCourses,
+  } = usePaginatedView(filteredCourses, 'grid', 5)
+
   return (
     <div className="dash-fullpage-section">
       <div className="dash-section-toolbar">
@@ -41,17 +53,20 @@ function AdminCoursesTab({
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <button
-          type="button"
-          className="btn-add-plus"
-          onClick={() => {
-            if (formOpen) resetCourseForm()
-            else setFormOpen(true)
-          }}
-        >
-          <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
-          <span>{formOpen ? 'Back to Courses' : 'Add Course'}</span>
-        </button>
+        <div className="dash-toolbar-right-group">
+          {!formOpen && <ViewToggleButtons viewMode={viewMode} setViewMode={setViewMode} />}
+          <button
+            type="button"
+            className="btn-add-plus"
+            onClick={() => {
+              if (formOpen) resetCourseForm()
+              else setFormOpen(true)
+            }}
+          >
+            <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
+            <span>{formOpen ? 'Back to Courses' : 'Add Course'}</span>
+          </button>
+        </div>
       </div>
 
       {formOpen ? (
@@ -120,9 +135,9 @@ function AdminCoursesTab({
         <div className="portal-list-panel">
           {filteredCourses.length === 0 ? (
             <p className="portal-empty">No courses added yet. Click &quot;+ Add Course&quot; to create one.</p>
-          ) : (
+          ) : viewMode === 'grid' ? (
             <div className="dash-fullpage-grid">
-              {filteredCourses.map((c) => (
+              {pagedCourses.map((c) => (
                 <article key={c.id} className="dash-item-card">
                   {c.imageUrl && (
                     <img src={c.imageUrl} alt={c.title} className="dash-item-cover" />
@@ -163,7 +178,77 @@ function AdminCoursesTab({
                 </article>
               ))}
             </div>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-data-table">
+                <thead>
+                  <tr>
+                    <th>Sl. No</th>
+                    <th>Course</th>
+                    <th>Category</th>
+                    <th>Duration &amp; Mode</th>
+                    <th>Fee</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedCourses.map((c, idx) => (
+                    <tr key={c.id}>
+                      <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          {c.imageUrl && (
+                            <img src={c.imageUrl} alt={c.title} style={{ width: '44px', height: '34px', borderRadius: '6px', objectFit: 'cover' }} />
+                          )}
+                          <strong>{c.title}</strong>
+                        </div>
+                      </td>
+                      <td><span className="modal-badge">{c.category}</span></td>
+                      <td>{c.duration} · {c.mode}</td>
+                      <td><strong>{c.price}</strong></td>
+                      <td>
+                        <div className="admin-actions-row">
+                          <button
+                            type="button"
+                            className="btn-action-edit"
+                            onClick={() => {
+                              setEditingCourseId(c.id)
+                              setCrsTitle(c.title)
+                              setCrsCategory(c.category)
+                              setCrsDuration(c.duration)
+                              setCrsLevel(c.level || '')
+                              setCrsMode(c.mode || '')
+                              setCrsPrice(c.price)
+                              setCrsDesc(c.description || '')
+                              setCrsHighlights((c.highlights || []).join('\n'))
+                              setCrsFeatured(Boolean(c.featured))
+                              setFormOpen(true)
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-action-delete"
+                            onClick={() => onDeleteCourse(c)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
+          <PaginationBar
+            totalItems={filteredCourses.length}
+            page={page}
+            pageSize={pageSize}
+            setPage={setPage}
+            setPageSize={setPageSize}
+          />
         </div>
       )}
     </div>

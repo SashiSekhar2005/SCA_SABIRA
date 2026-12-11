@@ -10,10 +10,15 @@ function AdminOverviewTab({
   galleryPhotos,
   videos,
   certificates,
+  notifications = [],
+  registrations = [],
   breakdownChart,
   setBreakdownChart,
   selectTab,
 }) {
+  const pendingRegistrations = registrations.filter((r) => r.status === 'Pending').length
+  const liveNotifications = notifications.filter((n) => n.isActive).length
+
   return (
     <div className="dash-overview">
       <div className="dash-kpi-grid">
@@ -24,6 +29,7 @@ function AdminOverviewTab({
           </strong>
           <span className="dash-kpi-sub">Manage courses &amp; photos →</span>
         </button>
+
         <button type="button" className="dash-kpi-card" onClick={() => selectTab('materials')}>
           <span className="dash-kpi-label">Course PDFs</span>
           <strong className="dash-kpi-value text-purple">
@@ -31,6 +37,7 @@ function AdminOverviewTab({
           </strong>
           <span className="dash-kpi-sub">Upload PDF notes →</span>
         </button>
+
         <button type="button" className="dash-kpi-card" onClick={() => selectTab('students')}>
           <span className="dash-kpi-label">Students</span>
           <strong className="dash-kpi-value text-emerald">
@@ -40,6 +47,35 @@ function AdminOverviewTab({
             Active: {dashboardData?.totals?.activeStudents ?? students.filter((s) => s.isActive).length}
           </span>
         </button>
+
+        <button type="button" className="dash-kpi-card" onClick={() => selectTab('registrations')}>
+          <span className="dash-kpi-label">Registrations</span>
+          <strong className="dash-kpi-value text-blue">
+            {registrations.length}
+          </strong>
+          <span className="dash-kpi-sub">
+            Pending: {pendingRegistrations} →
+          </span>
+        </button>
+
+        <button type="button" className="dash-kpi-card" onClick={() => selectTab('certificates')}>
+          <span className="dash-kpi-label">Certificates</span>
+          <strong className="dash-kpi-value text-emerald">
+            {dashboardData?.totals?.certificates ?? certificates.length}
+          </strong>
+          <span className="dash-kpi-sub">Issue &amp; manage certificates →</span>
+        </button>
+
+        <button type="button" className="dash-kpi-card" onClick={() => selectTab('notifications')}>
+          <span className="dash-kpi-label">Popup Notifications</span>
+          <strong className="dash-kpi-value text-purple">
+            {notifications.length}
+          </strong>
+          <span className="dash-kpi-sub">
+            Active (ON): {liveNotifications} →
+          </span>
+        </button>
+
         <button type="button" className="dash-kpi-card" onClick={() => selectTab('gallery')}>
           <span className="dash-kpi-label">Gallery Photos</span>
           <strong className="dash-kpi-value text-orange">
@@ -47,19 +83,13 @@ function AdminOverviewTab({
           </strong>
           <span className="dash-kpi-sub">Upload lab &amp; event photos →</span>
         </button>
+
         <button type="button" className="dash-kpi-card" onClick={() => selectTab('videos')}>
           <span className="dash-kpi-label">Studio &amp; Academy Videos</span>
           <strong className="dash-kpi-value text-navy">
             {dashboardData?.totals?.videos ?? videos.length}
           </strong>
           <span className="dash-kpi-sub">Upload videos →</span>
-        </button>
-        <button type="button" className="dash-kpi-card" onClick={() => selectTab('certificates')}>
-          <span className="dash-kpi-label">Certificates</span>
-          <strong className="dash-kpi-value text-emerald">
-            {dashboardData?.totals?.certificates ?? certificates.length}
-          </strong>
-          <span className="dash-kpi-sub">Issue &amp; manage certificates →</span>
         </button>
       </div>
 
@@ -79,31 +109,31 @@ function AdminOverviewTab({
           emptyLabel="Add courses, students, or media to view distribution."
         />
 
-        <div className="dash-breakdown-wrap">
-          <div className="dash-chart-tabs">
-            {[
-              { id: 'studentsByCourse', label: 'Students / Course' },
-              { id: 'materialsByCategory', label: 'PDFs / Type' },
-              { id: 'videosBySection', label: 'Videos / Section' },
-              { id: 'galleryByCategory', label: 'Gallery / Category' },
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={`dash-chart-tab ${breakdownChart === opt.id ? 'is-active' : ''}`}
-                onClick={() => setBreakdownChart(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <PieChartCard
-            title="Category Breakdown"
-            subtitle="Live backend analytics"
-            data={dashboardData?.charts?.[breakdownChart] || []}
-            emptyLabel="No records in this category yet."
-          />
-        </div>
+        <PieChartCard
+          title="Category Breakdown"
+          subtitle="Live backend analytics"
+          data={dashboardData?.charts?.[breakdownChart] || []}
+          emptyLabel="No records in this category yet."
+          headerSlot={
+            <div className="dash-chart-tabs">
+              {[
+                { id: 'studentsByCourse', label: 'Students / Course' },
+                { id: 'materialsByCategory', label: 'PDFs / Type' },
+                { id: 'videosBySection', label: 'Videos / Section' },
+                { id: 'galleryByCategory', label: 'Gallery / Category' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`dash-chart-tab ${breakdownChart === opt.id ? 'is-active' : ''}`}
+                  onClick={() => setBreakdownChart(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          }
+        />
       </div>
 
       <div className="dash-overview-panels">
@@ -117,13 +147,13 @@ function AdminOverviewTab({
               + Upload Course PDF
             </button>
             <button type="button" className="btn-outline-blue" onClick={() => selectTab('students', true)}>
-              + Create Student ID
+              + Register Student
             </button>
-            <button type="button" className="btn-outline-blue" onClick={() => selectTab('gallery', true)}>
-              + Add Gallery Photo
+            <button type="button" className="btn-outline-blue" onClick={() => selectTab('notifications', true)}>
+              + Add Notification
             </button>
-            <button type="button" className="btn-outline-blue" onClick={() => selectTab('videos', true)}>
-              + Add Video
+            <button type="button" className="btn-outline-blue" onClick={() => selectTab('registrations')}>
+              Review Registrations
             </button>
             <button type="button" className="btn-outline-blue" onClick={() => selectTab('certificates', true)}>
               + Issue Certificate

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import heroStudioImg from '../assets/hero-studio.jpg'
 import { STUDIO_FEATURE } from '../data/siteData'
+import { useRouter } from '../routerContext'
 import { api } from '../services/api'
 
 function StudioSection({ onOpenQuote }) {
+  const { navigate } = useRouter()
   const [liveVideos, setLiveVideos] = useState([])
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
@@ -26,13 +29,14 @@ function StudioSection({ onOpenQuote }) {
 
   const videos = liveVideos.length > 0 ? liveVideos : STUDIO_FEATURE.sampleVideos
   const activeVideo = videos[selectedIndex] || videos[0]
+  const thumbSrc = activeVideo?.thumbnailUrl || heroStudioImg
 
   return (
-    <section className="studio-section" id="studio">
-      <div className="container studio-layout">
+    <section className="studio-section studio-pro-section" id="studio">
+      <div className="container studio-layout studio-pro-layout">
         <div className="studio-video-column">
           <div
-            className="featured-video-card"
+            className="featured-video-card studio-pro-video-card"
             role="button"
             tabIndex={0}
             aria-label={`Play ${activeVideo?.title || STUDIO_FEATURE.featuredLabel}`}
@@ -44,36 +48,75 @@ function StudioSection({ onOpenQuote }) {
               }
             }}
           >
-            {activeVideo?.thumbnailUrl && (
-              <img
-                src={activeVideo.thumbnailUrl}
-                alt={activeVideo.title}
-                className="featured-video-thumb"
-              />
-            )}
-            <div className="featured-video-overlay">
-              <span className="play-button-circle" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <img
+              src={thumbSrc}
+              alt={activeVideo?.title || 'Smart Creative Studio Showcase'}
+              className="featured-video-thumb"
+            />
+            <div className="studio-pro-video-scrim" />
+            <div className="studio-pro-play-wrap">
+              <span className="play-button-circle studio-pro-play-btn" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                   <polygon points="7 4 20 12 7 20 7 4" />
                 </svg>
               </span>
-              <p className="featured-video-label">
+            </div>
+            <div className="studio-pro-video-footer">
+              <span className="studio-pro-cat-pill">
+                {activeVideo?.category || 'Creative Studio'}
+                {activeVideo?.duration ? ` · ${activeVideo.duration}` : ''}
+              </span>
+              <p className="studio-pro-video-title">
                 {liveVideos.length > 0 ? activeVideo.title : STUDIO_FEATURE.featuredLabel}
               </p>
             </div>
           </div>
+
+          {videos.length > 1 && (
+            <div className="studio-inline-playlist" aria-label="Studio video playlist">
+              {videos.slice(0, 4).map((vid, idx) => (
+                <button
+                  key={vid.id}
+                  type="button"
+                  className={`studio-inline-pill ${selectedIndex === idx ? 'is-active' : ''}`}
+                  onClick={() => setSelectedIndex(idx)}
+                >
+                  {vid.title}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="studio-info-column">
+        <div className="studio-info-column studio-pro-info">
+          <span className="studio-pro-eyebrow">Smart Creative Studio · Sabira</span>
           <h2>{STUDIO_FEATURE.heading}</h2>
-          <p>{STUDIO_FEATURE.description}</p>
-          <button
-            type="button"
-            className="btn-studio-cta"
-            onClick={() => onOpenQuote('Studio / Video Editing Quote')}
-          >
-            {STUDIO_FEATURE.ctaLabel}
-          </button>
+          <p className="studio-pro-desc">
+            {STUDIO_FEATURE.description} From YouTube music productions and news updates to wedding films and brand reels, we deliver crisp editing and cinematic storytelling.
+          </p>
+
+          <ul className="studio-pro-features">
+            <li>YouTube Channels: <strong>HRUDAYARA GEETA</strong> &amp; <strong>NAGEN NEWS</strong></li>
+            <li>4K Video Shooting, Color Grading &amp; Audio Mixing</li>
+            <li>Wedding Highlights, Pre-Wedding &amp; Social Reels</li>
+          </ul>
+
+          <div className="studio-pro-actions">
+            <button
+              type="button"
+              className="btn-studio-cta"
+              onClick={() => onOpenQuote('Studio / Video Editing Quote')}
+            >
+              {STUDIO_FEATURE.ctaLabel}
+            </button>
+            <button
+              type="button"
+              className="btn-studio-ghost"
+              onClick={() => navigate('/studio')}
+            >
+              Explore All Videos →
+            </button>
+          </div>
         </div>
       </div>
 

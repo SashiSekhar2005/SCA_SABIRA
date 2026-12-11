@@ -8,7 +8,9 @@ import AdminCoursesTab from './admin/AdminCoursesTab'
 import AdminGalleryTab from './admin/AdminGalleryTab'
 import AdminLoginView from './admin/AdminLoginView'
 import AdminMaterialsTab from './admin/AdminMaterialsTab'
+import AdminNotificationsTab from './admin/AdminNotificationsTab'
 import AdminOverviewTab from './admin/AdminOverviewTab'
+import AdminRegistrationsTab from './admin/AdminRegistrationsTab'
 import AdminSettingsTab from './admin/AdminSettingsTab'
 import AdminSidebarIcon from './admin/AdminSidebarIcon'
 import AdminStudentsTab from './admin/AdminStudentsTab'
@@ -23,6 +25,7 @@ function AdminDashboardPage({ onAuthChange }) {
   const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem(ADMIN_TOKEN_KEY)))
   const [activeTab, setActiveTab] = useState('overview')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
 
   // Login form
@@ -41,6 +44,9 @@ function AdminDashboardPage({ onAuthChange }) {
   const [videoListTab, setVideoListTab] = useState('youtube')
   const [galleryPhotos, setGalleryPhotos] = useState([])
   const [certificates, setCertificates] = useState([])
+  const [notifications, setNotifications] = useState([])
+  const [registrations, setRegistrations] = useState([])
+  const [siteSettings, setSiteSettings] = useState(null)
   const [dashboardData, setDashboardData] = useState(null)
   const [breakdownChart, setBreakdownChart] = useState('studentsByCourse')
 
@@ -107,6 +113,23 @@ function AdminDashboardPage({ onAuthChange }) {
   const [certRemarks, setCertRemarks] = useState('')
   const [certFile, setCertFile] = useState(null)
 
+  // Notification CRUD form
+  const [editingNotifId, setEditingNotifId] = useState(null)
+  const [notifTitle, setNotifTitle] = useState('')
+  const [notifSection, setNotifSection] = useState('Batch')
+  const [notifCourseOrBatch, setNotifCourseOrBatch] = useState('')
+  const [notifDetails, setNotifDetails] = useState('')
+  const [notifIsActive, setNotifIsActive] = useState(true)
+  const [notifStartAt, setNotifStartAt] = useState('')
+  const [notifEndAt, setNotifEndAt] = useState('')
+  const [notifDuration, setNotifDuration] = useState('0')
+  const [notifDelay, setNotifDelay] = useState('1')
+  const [notifCtaText, setNotifCtaText] = useState('Explore Courses')
+  const [notifCtaLink, setNotifCtaLink] = useState('/academy')
+  const [notifExistingImageUrl, setNotifExistingImageUrl] = useState('')
+  const [notifRemoveImage, setNotifRemoveImage] = useState(false)
+  const [notifFile, setNotifFile] = useState(null)
+
   // Replace credentials form
   const [currPass, setCurrPass] = useState('')
   const [newName, setNewName] = useState('')
@@ -142,7 +165,7 @@ function AdminDashboardPage({ onAuthChange }) {
         return
       }
 
-      const [dashRes, crsRes, stuRes, matRes, vidRes, galRes, certRes, hlthRes] =
+      const [dashRes, crsRes, stuRes, matRes, vidRes, galRes, certRes, notifRes, regRes, setRes, hlthRes] =
         await Promise.allSettled([
           api.getAdminDashboard(token),
           api.listCourses(),
@@ -151,6 +174,9 @@ function AdminDashboardPage({ onAuthChange }) {
           api.listVideos(),
           api.listGallery(),
           api.listCertificates(token),
+          api.listNotifications(token),
+          api.listRegistrations(token),
+          api.getSiteSettings(),
           api.getHealth(),
         ])
 
@@ -174,6 +200,9 @@ function AdminDashboardPage({ onAuthChange }) {
       if (vidRes.status === 'fulfilled') setVideos(vidRes.value.videos || [])
       if (galRes.status === 'fulfilled') setGalleryPhotos(galRes.value.photos || [])
       if (certRes.status === 'fulfilled') setCertificates(certRes.value.certificates || [])
+      if (notifRes.status === 'fulfilled') setNotifications(notifRes.value.notifications || [])
+      if (regRes.status === 'fulfilled') setRegistrations(regRes.value.registrations || [])
+      if (setRes.status === 'fulfilled') setSiteSettings(setRes.value.settings || null)
     }
 
     fetchAdminData()
@@ -256,6 +285,8 @@ function AdminDashboardPage({ onAuthChange }) {
     setVideos([])
     setGalleryPhotos([])
     setCertificates([])
+    setNotifications([])
+    setRegistrations([])
     setDashboardData(null)
     if (currentToken) {
       api.adminLogout(currentToken).catch(() => {})
@@ -328,47 +359,28 @@ function AdminDashboardPage({ onAuthChange }) {
     setFormOpen(false)
   }
 
-  const handleSaveStudent = async (e) => {
-    e.preventDefault()
+  const handleSaveStudent = async (editingId, formData, onReset) => {
     await runAdminAction(
       {
-        loadingTitle: editingStudentId ? 'Updating Student...' : 'Registering Student...',
-        loadingSubtitle: 'Saving student profile and ID, please wait...',
-        successTitle: editingStudentId ? 'Student Updated!' : 'Student Registered!',
+        loadingTitle: editingId ? 'Updating Student...' : 'Registering Student...',
+        loadingSubtitle: 'Uploading documents and saving student profile, please wait...',
+        successTitle: editingId ? 'Student Updated!' : 'Student Registered!',
       },
       async () => {
         let msg = ''
-        if (editingStudentId) {
-          const res = await api.updateStudent(token, editingStudentId, {
-            name: stuName,
-            course: stuCourse,
-            phone: stuPhone,
-            parentName: stuParentName,
-            parentPhone: stuParentPhone,
-            email: stuEmail || undefined,
-            batch: stuBatch,
-            password: stuPass || undefined,
-          })
-          setStudents((prev) => prev.map((s) => (s.id === editingStudentId ? res.student : s)))
+        if (editingId) {
+          const res = await api.updateStudent(token, editingId, formData)
+          setStudents((prev) => prev.map((s) => (s.id === editingId ? res.student : s)))
           msg = `Updated student ${res.student.studentId}.`
         } else {
-          const res = await api.createStudent(token, {
-            name: stuName,
-            course: stuCourse,
-            phone: stuPhone,
-            parentName: stuParentName,
-            parentPhone: stuParentPhone,
-            email: stuEmail || undefined,
-            batch: stuBatch,
-            password: stuPass,
-          })
+          const res = await api.createStudent(token, formData)
           setStudents((prev) => [res.student, ...prev])
           const mailInfo = res.emailNotification?.sent
             ? ` Welcome notification sent to ${res.emailNotification.to}.`
             : ''
           msg = `Student ${res.student.name} (${res.student.studentId}) has been registered.${mailInfo}`
         }
-        resetStudentForm()
+        if (onReset) onReset()
         refreshDashboard()
         return msg
       }
@@ -627,6 +639,67 @@ function AdminDashboardPage({ onAuthChange }) {
     )
   }
 
+  const resetNotificationForm = () => {
+    setEditingNotifId(null)
+    setNotifTitle('')
+    setNotifSection('Batch')
+    setNotifCourseOrBatch('')
+    setNotifDetails('')
+    setNotifIsActive(true)
+    setNotifStartAt('')
+    setNotifEndAt('')
+    setNotifDuration('0')
+    setNotifDelay('1')
+    setNotifCtaText('Explore Courses')
+    setNotifCtaLink('/academy')
+    setNotifExistingImageUrl('')
+    setNotifRemoveImage(false)
+    setNotifFile(null)
+    setFormOpen(false)
+  }
+
+  const handleSaveNotification = async (e) => {
+    e.preventDefault()
+    await runAdminAction(
+      {
+        loadingTitle: editingNotifId ? 'Updating Notification...' : 'Creating Notification...',
+        loadingSubtitle: 'Saving popup notification settings, please wait...',
+        successTitle: editingNotifId ? 'Notification Updated!' : 'Notification Created!',
+      },
+      async () => {
+        const fd = new FormData()
+        fd.append('title', notifTitle)
+        fd.append('sectionType', notifSection)
+        fd.append('courseOrBatch', notifCourseOrBatch)
+        fd.append('details', notifDetails)
+        fd.append('isActive', String(notifIsActive))
+        if (notifStartAt) fd.append('startAt', new Date(notifStartAt).toISOString())
+        if (notifEndAt) fd.append('endAt', new Date(notifEndAt).toISOString())
+        fd.append('displayDurationSeconds', notifDuration || '0')
+        fd.append('delaySeconds', notifDelay || '1')
+        fd.append('ctaText', notifCtaText)
+        fd.append('ctaLink', notifCtaLink)
+        if (notifFile) fd.append('image', notifFile)
+        if (editingNotifId && notifRemoveImage) fd.append('removeImage', 'true')
+
+        let msg = ''
+        if (editingNotifId) {
+          const res = await api.updateNotification(token, editingNotifId, fd)
+          setNotifications((prev) =>
+            prev.map((n) => (n.id === editingNotifId ? res.notification : n))
+          )
+          msg = `Updated popup notification "${res.notification.title}".`
+        } else {
+          const res = await api.createNotification(token, fd)
+          setNotifications((prev) => [res.notification, ...prev])
+          msg = `Created popup notification "${res.notification.title}".`
+        }
+        resetNotificationForm()
+        return msg
+      }
+    )
+  }
+
   const handleReplaceCredentials = async (e) => {
     e.preventDefault()
     await runAdminAction(
@@ -695,6 +768,8 @@ function AdminDashboardPage({ onAuthChange }) {
     { id: 'gallery', label: 'Gallery', count: galleryPhotos.length },
     { id: 'videos', label: 'Videos', count: videos.length },
     { id: 'certificates', label: 'Certificates', count: certificates.length },
+    { id: 'notifications', label: 'Notifications', count: notifications.length },
+    { id: 'registrations', label: 'Registrations', count: registrations.length },
     { id: 'account', label: 'Settings', count: null },
   ]
 
@@ -737,9 +812,24 @@ function AdminDashboardPage({ onAuthChange }) {
       c.studentName.toLowerCase().includes(query) ||
       c.course.toLowerCase().includes(query)
   )
+  const filteredNotifications = notifications.filter(
+    (n) =>
+      !query ||
+      n.title.toLowerCase().includes(query) ||
+      (n.courseOrBatch || '').toLowerCase().includes(query) ||
+      (n.sectionType || '').toLowerCase().includes(query)
+  )
+  const filteredRegistrations = registrations.filter(
+    (r) =>
+      !query ||
+      r.registrationNo.toLowerCase().includes(query) ||
+      r.fullName.toLowerCase().includes(query) ||
+      r.mobile.toLowerCase().includes(query) ||
+      r.course.toLowerCase().includes(query)
+  )
 
   return (
-    <div className="dash-shell">
+    <div className={`dash-shell ${sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}>
       {busyOverlayElement}
       <aside className={`dash-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
         <div className="dash-sidebar-header">
@@ -802,6 +892,15 @@ function AdminDashboardPage({ onAuthChange }) {
             >
               ☰
             </button>
+            <button
+              type="button"
+              className="dash-desktop-toggle"
+              aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+              title={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+            >
+              ☰
+            </button>
             <div>
               <h1>{currentNav.label}</h1>
               <p>Smart Computer Academy &amp; Creative Studio</p>
@@ -845,6 +944,8 @@ function AdminDashboardPage({ onAuthChange }) {
               galleryPhotos={galleryPhotos}
               videos={videos}
               certificates={certificates}
+              notifications={notifications}
+              registrations={registrations}
               breakdownChart={breakdownChart}
               setBreakdownChart={setBreakdownChart}
               selectTab={selectTab}
@@ -947,27 +1048,8 @@ function AdminDashboardPage({ onAuthChange }) {
               setSearchTerm={setSearchTerm}
               formOpen={formOpen}
               setFormOpen={setFormOpen}
-              resetStudentForm={resetStudentForm}
-              handleSaveStudent={handleSaveStudent}
-              editingStudentId={editingStudentId}
-              setEditingStudentId={setEditingStudentId}
-              stuName={stuName}
-              setStuName={setStuName}
-              stuCourse={stuCourse}
-              setStuCourse={setStuCourse}
               selectableCourseNames={selectableCourseNames}
-              stuPhone={stuPhone}
-              setStuPhone={setStuPhone}
-              stuParentName={stuParentName}
-              setStuParentName={setStuParentName}
-              stuParentPhone={stuParentPhone}
-              setStuParentPhone={setStuParentPhone}
-              stuBatch={stuBatch}
-              setStuBatch={setStuBatch}
-              stuEmail={stuEmail}
-              setStuEmail={setStuEmail}
-              stuPass={stuPass}
-              setStuPass={setStuPass}
+              onSaveStudent={handleSaveStudent}
               filteredStudents={filteredStudents}
               onToggleStudentStatus={(s) =>
                 runAdminAction(
@@ -1132,6 +1214,116 @@ function AdminDashboardPage({ onAuthChange }) {
             />
           )}
 
+          {activeTab === 'notifications' && (
+            <AdminNotificationsTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              formOpen={formOpen}
+              setFormOpen={setFormOpen}
+              resetNotificationForm={resetNotificationForm}
+              handleSaveNotification={handleSaveNotification}
+              editingNotifId={editingNotifId}
+              setEditingNotifId={setEditingNotifId}
+              notifTitle={notifTitle}
+              setNotifTitle={setNotifTitle}
+              notifSection={notifSection}
+              setNotifSection={setNotifSection}
+              notifCourseOrBatch={notifCourseOrBatch}
+              setNotifCourseOrBatch={setNotifCourseOrBatch}
+              selectableCourseNames={selectableCourseNames}
+              notifDetails={notifDetails}
+              setNotifDetails={setNotifDetails}
+              notifIsActive={notifIsActive}
+              setNotifIsActive={setNotifIsActive}
+              notifStartAt={notifStartAt}
+              setNotifStartAt={setNotifStartAt}
+              notifEndAt={notifEndAt}
+              setNotifEndAt={setNotifEndAt}
+              notifDuration={notifDuration}
+              setNotifDuration={setNotifDuration}
+              notifDelay={notifDelay}
+              setNotifDelay={setNotifDelay}
+              notifCtaText={notifCtaText}
+              setNotifCtaText={setNotifCtaText}
+              notifCtaLink={notifCtaLink}
+              setNotifCtaLink={setNotifCtaLink}
+              notifExistingImageUrl={notifExistingImageUrl}
+              setNotifExistingImageUrl={setNotifExistingImageUrl}
+              notifRemoveImage={notifRemoveImage}
+              setNotifRemoveImage={setNotifRemoveImage}
+              setNotifFile={setNotifFile}
+              filteredNotifications={filteredNotifications}
+              onToggleNotificationStatus={(n) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Updating Status...',
+                    loadingSubtitle: `Turning "${n.title}" ${n.isActive ? 'OFF' : 'ON'}...`,
+                    successTitle: 'Status Updated!',
+                  },
+                  async () => {
+                    const res = await api.toggleNotificationStatus(token, n.id, !n.isActive)
+                    setNotifications((prev) =>
+                      prev.map((item) => (item.id === n.id ? res.notification : item))
+                    )
+                    return `Notification "${n.title}" is now ${res.notification.isActive ? 'ON' : 'OFF'}.`
+                  }
+                )
+              }
+              onDeleteNotification={(n) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting Notification...',
+                    loadingSubtitle: `Removing "${n.title}"...`,
+                    successTitle: 'Notification Deleted!',
+                  },
+                  async () => {
+                    await api.deleteNotification(token, n.id)
+                    setNotifications((prev) => prev.filter((item) => item.id !== n.id))
+                    return `Notification "${n.title}" has been deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'registrations' && (
+            <AdminRegistrationsTab
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              filteredRegistrations={filteredRegistrations}
+              onUpdateRegistration={(r, formData) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Updating Registration...',
+                    loadingSubtitle: `Saving updates for ${r.registrationNo}...`,
+                    successTitle: 'Registration Updated!',
+                  },
+                  async () => {
+                    const res = await api.updateRegistration(token, r.id, formData)
+                    setRegistrations((prev) =>
+                      prev.map((item) => (item.id === r.id ? res.registration : item))
+                    )
+                    return `Registration ${r.registrationNo} updated.`
+                  }
+                )
+              }
+              onDeleteRegistration={(r) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Deleting Registration...',
+                    loadingSubtitle: `Removing ${r.registrationNo}...`,
+                    successTitle: 'Registration Deleted!',
+                  },
+                  async () => {
+                    await api.deleteRegistration(token, r.id)
+                    setRegistrations((prev) => prev.filter((item) => item.id !== r.id))
+                    return `Registration ${r.registrationNo} deleted.`
+                  }
+                )
+              }
+            />
+          )}
+
           {activeTab === 'account' && (
             <AdminSettingsTab
               admin={admin}
@@ -1144,6 +1336,21 @@ function AdminDashboardPage({ onAuthChange }) {
               newPass={newPass}
               setNewPass={setNewPass}
               onSubmit={handleReplaceCredentials}
+              siteSettings={siteSettings}
+              onSaveSiteSettings={(formData) =>
+                runAdminAction(
+                  {
+                    loadingTitle: 'Saving Settings...',
+                    loadingSubtitle: 'Uploading payment QR, signature, and stamp...',
+                    successTitle: 'Settings Saved!',
+                  },
+                  async () => {
+                    const res = await api.updateSiteSettings(token, formData)
+                    setSiteSettings(res.settings)
+                    return 'Payment QR, UPI ID, digital signature, and stamp updated.'
+                  }
+                )
+              }
             />
           )}
         </div>

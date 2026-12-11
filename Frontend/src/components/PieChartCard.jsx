@@ -23,7 +23,13 @@ function buildSegments(data, total, circumference) {
   return segments
 }
 
-function PieChartCard({ title, subtitle, data = [], emptyLabel = 'No records yet' }) {
+function PieChartCard({
+  title,
+  subtitle,
+  data = [],
+  emptyLabel = 'No records yet',
+  headerSlot = null,
+}) {
   const total = data.reduce((sum, item) => sum + (item.value || 0), 0)
   const radius = 56
   const circumference = 2 * Math.PI * radius
@@ -38,6 +44,8 @@ function PieChartCard({ title, subtitle, data = [], emptyLabel = 'No records yet
         </div>
         <span className="pie-total-badge">Total: {total}</span>
       </div>
+
+      {headerSlot && <div className="pie-card-slot">{headerSlot}</div>}
 
       <div className="pie-card-body">
         <div className="pie-svg-wrap" aria-label={title}>

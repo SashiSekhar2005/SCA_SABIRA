@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import certificateImg from '../assets/Certificate.jpeg'
 import cofounderImg from '../assets/Cofounder.png'
 import { ACADEMY_HIGHLIGHTS, SITE_BRAND } from '../data/siteData'
 import { api } from '../services/api'
@@ -65,6 +66,26 @@ function AboutContactPage() {
                 <span>Odia &amp; English</span>
                 <span>Placement Support</span>
               </div>
+            </div>
+          </div>
+
+          <div className="about-cert-showcase">
+            <div className="about-cert-showcase-img-wrap">
+              <img
+                src={certificateImg}
+                alt="The Odisha Gazette Notification No. 435 — OKCL OS-CIT Recognition"
+                className="about-cert-showcase-img"
+              />
+            </div>
+            <div className="about-cert-showcase-body">
+              <span className="modal-badge">Official Recognition · The Odisha Gazette</span>
+              <h2>OKCL OS-CIT Government Recognition</h2>
+              <p>
+                Published in <strong>The Odisha Gazette (Extraordinary No. 465, 19 March 2021)</strong> by the Electronics &amp; Information Technology Department (Notification No. 435—EIT-SCH-I-MISC-0005/2020-E&amp;IT):
+              </p>
+              <p>
+                The <strong>Odisha State Certificate in Information Technology (OS-CIT)</strong> course of <strong>Odisha Knowledge Corporation Limited (OKCL)</strong> is officially declared valid for basic computer proficiency in recruitments conducted by State Government, SPSUs, and Government/Semi-Government Agencies requiring <strong>DCA, PGDCA, or NIELIT &lsquo;O&rsquo; Level</strong>.
+              </p>
             </div>
           </div>
         </div>

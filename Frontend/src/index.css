@@ -49,7 +49,7 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Merriweather', 'Plus Jakarta Sans', Georgia, serif;
   color: var(--slate-900);
   background-color: var(--white);
   line-height: 1.5;

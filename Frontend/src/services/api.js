@@ -83,9 +83,19 @@ export const api = {
   getAdminDashboard: (token) => request('/admin/dashboard', { token }),
   listStudents: (token) => request('/students', { token }),
   createStudent: (token, payload) =>
-    request('/students', { method: 'POST', token, body: payload }),
+    request('/students', {
+      method: 'POST',
+      token,
+      body: payload,
+      isFormData: payload instanceof FormData,
+    }),
   updateStudent: (token, id, payload) =>
-    request(`/students/${id}`, { method: 'PUT', token, body: payload }),
+    request(`/students/${id}`, {
+      method: 'PUT',
+      token,
+      body: payload,
+      isFormData: payload instanceof FormData,
+    }),
   updateStudentStatus: (token, id, isActive) =>
     request(`/students/${id}/status`, { method: 'PATCH', token, body: { isActive } }),
   deleteStudent: (token, id) => request(`/students/${id}`, { method: 'DELETE', token }),
@@ -154,4 +164,37 @@ export const api = {
   updateCertificate: (token, id, formData) =>
     request(`/certificates/${id}`, { method: 'PUT', token, body: formData, isFormData: true }),
   deleteCertificate: (token, id) => request(`/certificates/${id}`, { method: 'DELETE', token }),
+
+  // Popup Notifications (Cloudinary Image + Schedule + On/Off)
+  getActiveNotifications: () => request('/notifications/active'),
+  listNotifications: (token) => request('/notifications', { token }),
+  createNotification: (token, formData) =>
+    request('/notifications', { method: 'POST', token, body: formData, isFormData: true }),
+  updateNotification: (token, id, formData) =>
+    request(`/notifications/${id}`, { method: 'PUT', token, body: formData, isFormData: true }),
+  toggleNotificationStatus: (token, id, isActive) =>
+    request(`/notifications/${id}/status`, { method: 'PATCH', token, body: { isActive } }),
+  deleteNotification: (token, id) => request(`/notifications/${id}`, { method: 'DELETE', token }),
+
+  // Student Registration & Check Status
+  submitRegistration: (formData) =>
+    request('/registrations', { method: 'POST', body: formData, isFormData: true }),
+  checkRegistrationStatus: (registrationNo, dobOrMobile) =>
+    request(
+      `/registrations/status?registrationNo=${encodeURIComponent(registrationNo)}&dobOrMobile=${encodeURIComponent(dobOrMobile)}`
+    ),
+  listRegistrations: (token) => request('/registrations', { token }),
+  updateRegistration: (token, id, payload) =>
+    request(`/registrations/${id}`, {
+      method: 'PUT',
+      token,
+      body: payload,
+      isFormData: payload instanceof FormData,
+    }),
+  deleteRegistration: (token, id) => request(`/registrations/${id}`, { method: 'DELETE', token }),
+
+  // Site Settings (Payment QR, UPI ID, Digital Signature, Stamp)
+  getSiteSettings: () => request('/settings'),
+  updateSiteSettings: (token, formData) =>
+    request('/settings', { method: 'PUT', token, body: formData, isFormData: true }),
 }

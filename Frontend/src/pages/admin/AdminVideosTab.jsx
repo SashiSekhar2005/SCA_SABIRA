@@ -1,3 +1,5 @@
+import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../components/AdminListControls'
+
 function AdminVideosTab({
   videoListTab,
   setVideoListTab,
@@ -27,6 +29,19 @@ function AdminVideosTab({
   videoUploading,
   onDeleteVideo,
 }) {
+  const activeTabVideos = filteredVideos.filter((v) =>
+    videoListTab === 'youtube' ? v.sourceType === 'youtube' : v.sourceType !== 'youtube'
+  )
+  const {
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    pagedItems: pagedVideos,
+  } = usePaginatedView(activeTabVideos, 'grid', 5)
+
   return (
     <div className="dash-fullpage-section">
       <div className="dash-section-toolbar">
@@ -61,6 +76,7 @@ function AdminVideosTab({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+          {!formOpen && <ViewToggleButtons viewMode={viewMode} setViewMode={setViewMode} />}
           <button
             type="button"
             className="btn-add-plus"
@@ -179,23 +195,13 @@ function AdminVideosTab({
         </form>
       ) : (
         <div className="portal-list-panel">
-          {filteredVideos.filter((v) =>
-            videoListTab === 'youtube'
-              ? v.sourceType === 'youtube'
-              : v.sourceType !== 'youtube'
-          ).length === 0 ? (
+          {activeTabVideos.length === 0 ? (
             <p className="portal-empty">
               No {videoListTab === 'youtube' ? 'YouTube' : 'uploaded'} videos yet. Click the + button to add one.
             </p>
-          ) : (
+          ) : viewMode === 'grid' ? (
             <div className="dash-fullpage-grid">
-              {filteredVideos
-                .filter((v) =>
-                  videoListTab === 'youtube'
-                    ? v.sourceType === 'youtube'
-                    : v.sourceType !== 'youtube'
-                )
-                .map((v) => {
+              {pagedVideos.map((v) => {
                   const thumbSrc =
                     v.thumbnailUrl ||
                     (v.videoUrl ? v.videoUrl.replace(/\.[^/.]+$/, '.jpg') : '')
@@ -249,7 +255,77 @@ function AdminVideosTab({
                   )
                 })}
             </div>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-data-table">
+                <thead>
+                  <tr>
+                    <th>Sl. No</th>
+                    <th>Video</th>
+                    <th>Section</th>
+                    <th>Category / Course</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedVideos.map((v, idx) => {
+                    const thumbSrc =
+                      v.thumbnailUrl ||
+                      (v.videoUrl ? v.videoUrl.replace(/\.[^/.]+$/, '.jpg') : '')
+                    return (
+                      <tr key={v.id}>
+                        <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            {thumbSrc && (
+                              <img src={thumbSrc} alt={v.title} style={{ width: '48px', height: '34px', borderRadius: '6px', objectFit: 'cover' }} />
+                            )}
+                            <strong>{v.title}</strong>
+                          </div>
+                        </td>
+                        <td><span className="modal-badge">{v.section}</span></td>
+                        <td>{v.category}{v.course ? ` · ${v.course}` : ''}</td>
+                        <td>
+                          <div className="admin-actions-row">
+                            <button
+                              type="button"
+                              className="btn-action-edit"
+                              onClick={() => {
+                                setEditingVideoId(v.id)
+                                setVidSourceType(v.sourceType || 'cloudinary')
+                                setVidTitle(v.title)
+                                setVidSection(v.section)
+                                setVidCategory(v.category || 'Creative Studio')
+                                setVidCourse(v.course || '')
+                                setVidYoutubeUrl(v.youtubeUrl || '')
+                                setFormOpen(true)
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-action-delete"
+                              onClick={() => onDeleteVideo(v)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
+          <PaginationBar
+            totalItems={activeTabVideos.length}
+            page={page}
+            pageSize={pageSize}
+            setPage={setPage}
+            setPageSize={setPageSize}
+          />
         </div>
       )}
     </div>

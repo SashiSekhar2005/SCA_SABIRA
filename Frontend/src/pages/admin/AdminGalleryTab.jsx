@@ -1,3 +1,5 @@
+import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../components/AdminListControls'
+
 function AdminGalleryTab({
   searchTerm,
   setSearchTerm,
@@ -17,6 +19,16 @@ function AdminGalleryTab({
   filteredGallery,
   onDeleteGalleryPhoto,
 }) {
+  const {
+    viewMode,
+    setViewMode,
+    pageSize,
+    setPageSize,
+    page,
+    setPage,
+    pagedItems: pagedGallery,
+  } = usePaginatedView(filteredGallery, 'grid', 5)
+
   return (
     <div className="dash-fullpage-section">
       <div className="dash-section-toolbar">
@@ -27,17 +39,20 @@ function AdminGalleryTab({
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <button
-          type="button"
-          className="btn-add-plus"
-          onClick={() => {
-            if (formOpen) resetGalleryForm()
-            else setFormOpen(true)
-          }}
-        >
-          <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
-          <span>{formOpen ? 'Back to Gallery' : 'Add Photo'}</span>
-        </button>
+        <div className="dash-toolbar-right-group">
+          {!formOpen && <ViewToggleButtons viewMode={viewMode} setViewMode={setViewMode} />}
+          <button
+            type="button"
+            className="btn-add-plus"
+            onClick={() => {
+              if (formOpen) resetGalleryForm()
+              else setFormOpen(true)
+            }}
+          >
+            <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
+            <span>{formOpen ? 'Back to Gallery' : 'Add Photo'}</span>
+          </button>
+        </div>
       </div>
 
       {formOpen ? (
@@ -78,9 +93,9 @@ function AdminGalleryTab({
         <div className="portal-list-panel">
           {filteredGallery.length === 0 ? (
             <p className="portal-empty">No gallery photos found. Click &quot;+ Add Photo&quot; to upload.</p>
-          ) : (
+          ) : viewMode === 'grid' ? (
             <div className="dash-fullpage-grid">
-              {filteredGallery.map((p) => (
+              {pagedGallery.map((p) => (
                 <article key={p.id} className="dash-item-card">
                   <img src={p.imageUrl} alt={p.title} className="dash-item-cover" />
                   <div className="dash-item-body">
@@ -113,7 +128,67 @@ function AdminGalleryTab({
                 </article>
               ))}
             </div>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-data-table">
+                <thead>
+                  <tr>
+                    <th>Sl. No</th>
+                    <th>Photo</th>
+                    <th>Category</th>
+                    <th>Caption</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedGallery.map((p, idx) => (
+                    <tr key={p.id}>
+                      <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <img src={p.imageUrl} alt={p.title} style={{ width: '48px', height: '36px', borderRadius: '6px', objectFit: 'cover' }} />
+                          <strong>{p.title}</strong>
+                        </div>
+                      </td>
+                      <td><span className="modal-badge">{p.category}</span></td>
+                      <td>{p.caption || '—'}</td>
+                      <td>
+                        <div className="admin-actions-row">
+                          <button
+                            type="button"
+                            className="btn-action-edit"
+                            onClick={() => {
+                              setEditingGalleryId(p.id)
+                              setGalTitle(p.title)
+                              setGalCategory(p.category)
+                              setGalCaption(p.caption || '')
+                              setFormOpen(true)
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-action-delete"
+                            onClick={() => onDeleteGalleryPhoto(p)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
+          <PaginationBar
+            totalItems={filteredGallery.length}
+            page={page}
+            pageSize={pageSize}
+            setPage={setPage}
+            setPageSize={setPageSize}
+          />
         </div>
       )}
     </div>

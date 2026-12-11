@@ -1,3 +1,12 @@
+import indian1 from '../assets/testimonials/indian-1.jpg'
+import indian2 from '../assets/testimonials/indian-2.jpg'
+import indian3 from '../assets/testimonials/indian-3.jpg'
+import indian4 from '../assets/testimonials/indian-4.jpg'
+import indian5 from '../assets/testimonials/indian-5.jpg'
+import indian6 from '../assets/testimonials/indian-6.jpg'
+import indian7 from '../assets/testimonials/indian-7.jpg'
+import indian8 from '../assets/testimonials/indian-8.jpg'
+
 export const SITE_BRAND = {
   primary: 'Smart',
   secondary: 'Computer Academy & Studio',
@@ -33,9 +42,11 @@ export function buildWhatsAppUrl(
 export const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Academy', to: '/academy' },
+  { label: 'Registration', to: '/registration' },
   { label: 'Studio', to: '/studio' },
   { label: 'Gallery', to: '/gallery' },
-  { label: 'About & Contact', to: '/about-contact' },
+  { label: 'About', to: '/about' },
+  { label: 'Contact', to: '/contact' },
 ]
 
 export const STATS = [
@@ -278,33 +289,75 @@ export const GALLERY_ITEMS = [
 
 export const TESTIMONIALS = [
   {
-    id: 'student-review',
+    id: 't1',
     name: 'Subham Mohanty',
-    role: 'Tally Prime with GST Student',
-    initials: 'SM',
-    avatarBg: '#1d4ed8',
+    role: 'OS-CIT & Tally Prime Student',
+    photo: indian1,
     rating: 5,
     quote:
       'Practical lab sessions and clear GST billing examples helped me build real confidence. The PDF notes in the Student Portal make revision super easy.',
   },
   {
-    id: 'parent-review',
-    name: 'Prakash Nayak',
-    role: 'Parent of PGDCA Student',
-    initials: 'PN',
-    avatarBg: '#059669',
+    id: 't2',
+    name: 'Priyanka Das',
+    role: 'DCA Student · Sabira',
+    photo: indian2,
     rating: 5,
     quote:
-      'Personal attention in small batches and regular progress updates give parents complete peace of mind. A very supportive computer academy in Smart.',
+      'Teachers explain every concept patiently in Odia and English. Daily hands-on practice on individual computers made MS Office and internet skills effortless.',
   },
   {
-    id: 'studio-review',
-    name: 'Ananya Das',
+    id: 't3',
+    name: 'Prakash Nayak',
+    role: 'Parent of PGDCA Student',
+    photo: indian3,
+    rating: 5,
+    quote:
+      'Personal attention in small batches and regular progress updates give parents complete peace of mind. A very supportive computer academy in Sabira.',
+  },
+  {
+    id: 't4',
+    name: 'Ananya Panda',
     role: 'Creative Studio Client',
-    initials: 'AD',
-    avatarBg: '#6d28d9',
+    photo: indian4,
     rating: 5,
     quote:
       'We booked Smart Creative Studio for our family event photography and highlight reel. Crisp editing, warm colours, and on-time delivery.',
+  },
+  {
+    id: 't5',
+    name: 'Rakesh Behera',
+    role: 'O LEVEL Student',
+    photo: indian5,
+    rating: 5,
+    quote:
+      'Mock tests and structured lab assignments prepared me well for my exams. The faculty guides every student step by step.',
+  },
+  {
+    id: 't6',
+    name: 'Mamata Rout',
+    role: 'Parent of OS-CIT Student',
+    photo: indian6,
+    rating: 5,
+    quote:
+      'Safe, disciplined environment with flexible morning and evening batches. My daughter learned computer basics and typing very quickly.',
+  },
+  {
+    id: 't7',
+    name: 'Bikash Jena',
+    role: 'Video Editing & Studio Client',
+    photo: indian7,
+    rating: 5,
+    quote:
+      'Great audio-video production quality for YouTube songs and reels. Very professional team and reasonable pricing.',
+  },
+  {
+    id: 't8',
+    name: 'Sradha Mishra',
+    role: 'CCC & Summer Course Student',
+    photo: indian8,
+    rating: 5,
+    quote:
+      'Joining the summer batch was the best decision. Practical projects and friendly guidance helped me master Excel and PowerPoint fast.',
   },
 ]

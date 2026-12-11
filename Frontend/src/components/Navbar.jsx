@@ -40,7 +40,7 @@ function Navbar({ onOpenEnquiry }) {
 
           <button
             type="button"
-            className="mobile-menu-toggle mobile-menu-toggle-dark"
+            className={`mobile-menu-toggle mobile-menu-toggle-dark ${menuOpen ? 'is-open' : ''}`}
             aria-expanded={menuOpen}
             aria-label="Toggle navigation menu"
             onClick={() => setMenuOpen((prev) => !prev)}
@@ -50,7 +50,24 @@ function Navbar({ onOpenEnquiry }) {
             <span />
           </button>
 
+          <div
+            className={`nav-drawer-backdrop ${menuOpen ? 'is-open' : ''}`}
+            aria-hidden="true"
+            onClick={() => setMenuOpen(false)}
+          />
+
           <div className={`nav-links-wrap nav-links-wrap-white ${menuOpen ? 'is-open' : ''}`}>
+            <div className="nav-drawer-head">
+              <strong>Menu</strong>
+              <button
+                type="button"
+                className="nav-drawer-close"
+                aria-label="Close navigation menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                ×
+              </button>
+            </div>
             <ul className="nav-links nav-links-dark">
               {NAV_LINKS.map((item) => (
                 <li key={item.label}>
