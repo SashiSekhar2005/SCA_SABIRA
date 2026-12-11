@@ -1,3 +1,5 @@
+const { paginateArray } = require('../utils/pagination')
+
 function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return ''
   const mins = Math.floor(seconds / 60)
@@ -19,8 +21,9 @@ function listVideos({ videoModel }) {
   return async (req, res, next) => {
     try {
       const { section, category, course, sourceType } = req.query || {}
-      const videos = await videoModel.listVideos({ section, category, course, sourceType })
-      return res.status(200).json({ videos })
+      const allVideos = await videoModel.listVideos({ section, category, course, sourceType })
+      const { items: videos, pagination } = paginateArray(allVideos, req.query)
+      return res.status(200).json({ videos, pagination })
     } catch (error) {
       return next(error)
     }

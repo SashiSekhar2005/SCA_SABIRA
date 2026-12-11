@@ -9,7 +9,7 @@ function startEmailYouTubeTestServer() {
   const adminDoc = {
     id: '507f1f77bcf86cd799439011',
     name: 'Academy Admin',
-    email: 'admin@Smart.test',
+    email: 'admin@smart.test',
     passwordHash: hashPassword('AdminPassword@123'),
     role: 'admin',
     isSeeded: true,

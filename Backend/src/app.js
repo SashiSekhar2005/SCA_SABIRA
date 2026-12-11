@@ -11,6 +11,9 @@ const { createMongoStudyMaterialStore } = require('./models/StudyMaterial')
 const { createMongoVideoStore } = require('./models/Video')
 const { createMongoGalleryStore } = require('./models/Gallery')
 const { createMongoCertificateStore } = require('./models/Certificate')
+const { createMongoNotificationStore } = require('./models/Notification')
+const { createMongoRegistrationStore } = require('./models/Registration')
+const { createMongoSiteSettingsStore } = require('./models/SiteSettings')
 const { createAuthMiddleware } = require('./middleware/authMiddleware')
 const { createAuthController } = require('./controllers/authController')
 const { createStudentController } = require('./controllers/studentController')
@@ -19,6 +22,9 @@ const { createMaterialController } = require('./controllers/materialController')
 const { createVideoController } = require('./controllers/videoController')
 const { createGalleryController } = require('./controllers/galleryController')
 const { createCertificateController } = require('./controllers/certificateController')
+const { createNotificationController } = require('./controllers/notificationController')
+const { createRegistrationController } = require('./controllers/registrationController')
+const { createSettingsController } = require('./controllers/settingsController')
 const { createDashboardController } = require('./controllers/dashboardController')
 const { createEnquiryController } = require('./controllers/enquiryController')
 const { createAuthRouter } = require('./routes/authRoutes')
@@ -28,6 +34,9 @@ const { createMaterialRouter } = require('./routes/materialRoutes')
 const { createVideoRouter } = require('./routes/videoRoutes')
 const { createGalleryRouter } = require('./routes/galleryRoutes')
 const { createCertificateRouter } = require('./routes/certificateRoutes')
+const { createNotificationRouter } = require('./routes/notificationRoutes')
+const { createRegistrationRouter } = require('./routes/registrationRoutes')
+const { createSettingsRouter } = require('./routes/settingsRoutes')
 const { createDashboardRouter } = require('./routes/dashboardRoutes')
 const { createEnquiryRouter } = require('./routes/enquiryRoutes')
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler')
@@ -46,6 +55,9 @@ function createApp(overrides = {}) {
   const videoModel = overrides.videoModel || createMongoVideoStore()
   const galleryModel = overrides.galleryModel || createMongoGalleryStore()
   const certificateModel = overrides.certificateModel || createMongoCertificateStore()
+  const notificationModel = overrides.notificationModel || createMongoNotificationStore()
+  const registrationModel = overrides.registrationModel || createMongoRegistrationStore()
+  const settingsModel = overrides.settingsModel || createMongoSiteSettingsStore()
 
   const authMiddleware = createAuthMiddleware({
     adminModel,
@@ -62,6 +74,7 @@ function createApp(overrides = {}) {
   const studentController = createStudentController({
     studentModel,
     mailerService,
+    cloudinaryService,
   })
   const courseController = createCourseController({
     courseModel,
@@ -83,6 +96,19 @@ function createApp(overrides = {}) {
   })
   const certificateController = createCertificateController({
     certificateModel,
+    cloudinaryService,
+  })
+  const notificationController = createNotificationController({
+    notificationModel,
+    cloudinaryService,
+  })
+  const registrationController = createRegistrationController({
+    registrationModel,
+    cloudinaryService,
+    mailerService,
+  })
+  const settingsController = createSettingsController({
+    settingsModel,
     cloudinaryService,
   })
   const dashboardController = createDashboardController({
@@ -152,6 +178,9 @@ function createApp(overrides = {}) {
   const videoRouter = createVideoRouter({ videoController, authMiddleware })
   const galleryRouter = createGalleryRouter({ galleryController, authMiddleware })
   const certificateRouter = createCertificateRouter({ certificateController, authMiddleware })
+  const notificationRouter = createNotificationRouter({ notificationController, authMiddleware })
+  const registrationRouter = createRegistrationRouter({ registrationController, authMiddleware })
+  const settingsRouter = createSettingsRouter({ settingsController, authMiddleware })
   const dashboardRouter = createDashboardRouter({ dashboardController, authMiddleware })
   const enquiryRouter = createEnquiryRouter({ enquiryController })
 
@@ -162,6 +191,9 @@ function createApp(overrides = {}) {
   app.use('/api/v1/videos', videoRouter)
   app.use('/api/v1/gallery', galleryRouter)
   app.use('/api/v1/certificates', certificateRouter)
+  app.use('/api/v1/notifications', notificationRouter)
+  app.use('/api/v1/registrations', registrationRouter)
+  app.use('/api/v1/settings', settingsRouter)
   app.use('/api/v1/admin', dashboardRouter)
   app.use('/api/v1/enquiries', enquiryRouter)
 
@@ -173,6 +205,9 @@ function createApp(overrides = {}) {
   app.use('/videos', videoRouter)
   app.use('/gallery', galleryRouter)
   app.use('/certificates', certificateRouter)
+  app.use('/notifications', notificationRouter)
+  app.use('/registrations', registrationRouter)
+  app.use('/settings', settingsRouter)
   app.use('/admin', dashboardRouter)
   app.use('/enquiries', enquiryRouter)
 
@@ -189,6 +224,9 @@ function createApp(overrides = {}) {
     videoModel,
     galleryModel,
     certificateModel,
+    notificationModel,
+    registrationModel,
+    settingsModel,
     cloudinaryService,
     mailerService,
   }

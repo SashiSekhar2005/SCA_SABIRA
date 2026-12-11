@@ -68,6 +68,40 @@ const studentSchema = new mongoose.Schema(
       type: String,
       default: 'admin',
     },
+    // Extended Registration Fields
+    title: { type: String, trim: true, default: '' },
+    firstName: { type: String, trim: true, default: '' },
+    middleName: { type: String, trim: true, default: '' },
+    lastName: { type: String, trim: true, default: '' },
+    aadhaarName: { type: String, trim: true, default: '' },
+    dob: { type: String, trim: true, default: '' },
+    fatherName: { type: String, trim: true, default: '' },
+    motherName: { type: String, trim: true, default: '' },
+    gender: { type: String, trim: true, default: '' },
+    at: { type: String, trim: true, default: '' },
+    po: { type: String, trim: true, default: '' },
+    ps: { type: String, trim: true, default: '' },
+    dist: { type: String, trim: true, default: '' },
+    pin: { type: String, trim: true, default: '' },
+    photoUrl: { type: String, default: '' },
+    photoPublicId: { type: String, default: '' },
+    signatureUrl: { type: String, default: '' },
+    signaturePublicId: { type: String, default: '' },
+    aadhaarUrl: { type: String, default: '' },
+    aadhaarPublicId: { type: String, default: '' },
+    paymentMethod: { type: String, trim: true, default: 'Pay at Academy / Cash' },
+    paymentAmount: { type: Number, default: 0 },
+    transactionId: { type: String, trim: true, default: '' },
+    paymentStatus: { type: String, trim: true, default: 'Pending' },
+    paymentReceiptNo: { type: String, trim: true, default: '' },
+    eraUserId: { type: String, trim: true, default: '' },
+    eraPassword: { type: String, trim: true, default: '' },
+    admitCardReady: { type: Boolean, default: false },
+    rollNumber: { type: String, trim: true, default: '' },
+    examDate: { type: String, trim: true, default: '' },
+    examCenter: { type: String, trim: true, default: 'Smart Computer Academy, Sabira' },
+    certificateReady: { type: Boolean, default: false },
+    certificateNo: { type: String, trim: true, default: '' },
   },
   {
     timestamps: true,
@@ -91,6 +125,39 @@ function sanitizeStudent(doc) {
     role: doc.role,
     isActive: Boolean(doc.isActive),
     tokenVersion: doc.tokenVersion,
+    title: doc.title || '',
+    firstName: doc.firstName || '',
+    middleName: doc.middleName || '',
+    lastName: doc.lastName || '',
+    aadhaarName: doc.aadhaarName || '',
+    dob: doc.dob || '',
+    fatherName: doc.fatherName || '',
+    motherName: doc.motherName || '',
+    gender: doc.gender || '',
+    at: doc.at || '',
+    po: doc.po || '',
+    ps: doc.ps || '',
+    dist: doc.dist || '',
+    pin: doc.pin || '',
+    photoUrl: doc.photoUrl || '',
+    photoPublicId: doc.photoPublicId || '',
+    signatureUrl: doc.signatureUrl || '',
+    signaturePublicId: doc.signaturePublicId || '',
+    aadhaarUrl: doc.aadhaarUrl || '',
+    aadhaarPublicId: doc.aadhaarPublicId || '',
+    paymentMethod: doc.paymentMethod || 'Pay at Academy / Cash',
+    paymentAmount: Number(doc.paymentAmount || 0),
+    transactionId: doc.transactionId || '',
+    paymentStatus: doc.paymentStatus || 'Pending',
+    paymentReceiptNo: doc.paymentReceiptNo || '',
+    eraUserId: doc.eraUserId || '',
+    eraPassword: doc.eraPassword || '',
+    admitCardReady: Boolean(doc.admitCardReady),
+    rollNumber: doc.rollNumber || '',
+    examDate: doc.examDate || '',
+    examCenter: doc.examCenter || 'Smart Computer Academy, Sabira',
+    certificateReady: Boolean(doc.certificateReady),
+    certificateNo: doc.certificateNo || '',
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   }
@@ -111,7 +178,7 @@ function createMongoStudentStore() {
   }
 
   return {
-    async createStudent({ studentId, name, email, phone, parentName, parentPhone, course, batch, password, createdBy }) {
+    async createStudent({ studentId, name, email, phone, parentName, parentPhone, course, batch, password, createdBy, ...extra }) {
       const assignedId = studentId
         ? studentId.trim().toUpperCase()
         : await generateNextStudentId()
@@ -134,11 +201,12 @@ function createMongoStudentStore() {
       }
 
       const created = await Student.create({
+        ...extra,
         studentId: assignedId,
         name: name.trim(),
         email: email ? email.trim().toLowerCase() : undefined,
         phone: phone ? phone.trim() : '',
-        parentName: parentName ? parentName.trim() : '',
+        parentName: parentName ? parentName.trim() : (extra.fatherName ? String(extra.fatherName).trim() : ''),
         parentPhone: parentPhone ? parentPhone.trim() : '',
         course: course.trim(),
         batch: batch ? batch.trim() : 'Regular',
@@ -147,6 +215,7 @@ function createMongoStudentStore() {
         isActive: true,
         tokenVersion: 1,
         createdBy: createdBy || 'admin',
+        paymentReceiptNo: extra.paymentReceiptNo || `RCPT-${assignedId.replace('SCA-', '')}`,
       })
 
       return sanitizeStudent(created)
@@ -194,7 +263,7 @@ function createMongoStudentStore() {
       return doc ? sanitizeStudent(doc) : null
     },
 
-    async updateStudent(id, { name, email, phone, parentName, parentPhone, course, batch, password }) {
+    async updateStudent(id, { name, email, phone, parentName, parentPhone, course, batch, password, ...extra }) {
       const student = await Student.findById(id)
       if (!student) return null
 
@@ -219,6 +288,21 @@ function createMongoStudentStore() {
       if (password) {
         student.passwordHash = hashPassword(password)
         student.tokenVersion += 1
+      }
+
+      const extraFields = [
+        'title', 'firstName', 'middleName', 'lastName', 'aadhaarName', 'dob',
+        'fatherName', 'motherName', 'gender', 'at', 'po', 'ps', 'dist', 'pin',
+        'photoUrl', 'photoPublicId', 'signatureUrl', 'signaturePublicId',
+        'aadhaarUrl', 'aadhaarPublicId', 'paymentMethod', 'paymentAmount',
+        'transactionId', 'paymentStatus', 'paymentReceiptNo', 'eraUserId',
+        'eraPassword', 'admitCardReady', 'rollNumber', 'examDate', 'examCenter',
+        'certificateReady', 'certificateNo',
+      ]
+      for (const field of extraFields) {
+        if (extra[field] !== undefined) {
+          student[field] = extra[field]
+        }
       }
 
       await student.save()

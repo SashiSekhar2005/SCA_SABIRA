@@ -1,8 +1,50 @@
-function createStudent({ studentModel, mailerService }) {
+const { paginateArray } = require('../utils/pagination')
+
+async function uploadStudentFiles(files = {}, cloudinaryService) {
+  const uploaded = {}
+  if (!cloudinaryService) return uploaded
+
+  if (files.photo?.[0]) {
+    const up = await cloudinaryService.uploadBuffer(files.photo[0].buffer, {
+      folder: 'sca/students/photos',
+      resourceType: 'image',
+      filename: files.photo[0].originalname,
+    })
+    uploaded.photoUrl = up.url
+    uploaded.photoPublicId = up.publicId
+  }
+
+  if (files.signature?.[0]) {
+    const up = await cloudinaryService.uploadBuffer(files.signature[0].buffer, {
+      folder: 'sca/students/signatures',
+      resourceType: 'image',
+      filename: files.signature[0].originalname,
+    })
+    uploaded.signatureUrl = up.url
+    uploaded.signaturePublicId = up.publicId
+  }
+
+  if (files.aadhaar?.[0]) {
+    const isPdf = files.aadhaar[0].mimetype === 'application/pdf'
+    const up = await cloudinaryService.uploadBuffer(files.aadhaar[0].buffer, {
+      folder: 'sca/students/aadhaar',
+      resourceType: isPdf ? 'raw' : 'image',
+      filename: files.aadhaar[0].originalname,
+    })
+    uploaded.aadhaarUrl = up.url
+    uploaded.aadhaarPublicId = up.publicId
+  }
+
+  return uploaded
+}
+
+function createStudent({ studentModel, mailerService, cloudinaryService }) {
   return async (req, res, next) => {
     try {
+      const fileUploads = await uploadStudentFiles(req.files, cloudinaryService)
       const student = await studentModel.createStudent({
         ...req.validatedBody,
+        ...fileUploads,
         createdBy: req.user.email,
       })
 
@@ -44,20 +86,25 @@ function createStudent({ studentModel, mailerService }) {
 }
 
 function listStudents({ studentModel }) {
-  return async (_req, res, next) => {
+  return async (req, res, next) => {
     try {
-      const students = await studentModel.listStudents()
-      return res.status(200).json({ students })
+      const allStudents = await studentModel.listStudents()
+      const { items: students, pagination } = paginateArray(allStudents, req.query)
+      return res.status(200).json({ students, pagination })
     } catch (error) {
       return next(error)
     }
   }
 }
 
-function updateStudent({ studentModel }) {
+function updateStudent({ studentModel, cloudinaryService }) {
   return async (req, res, next) => {
     try {
-      const student = await studentModel.updateStudent(req.params.id, req.validatedBody)
+      const fileUploads = await uploadStudentFiles(req.files, cloudinaryService)
+      const student = await studentModel.updateStudent(req.params.id, {
+        ...req.validatedBody,
+        ...fileUploads,
+      })
       if (!student) {
         return res.status(404).json({ error: 'Student not found' })
       }

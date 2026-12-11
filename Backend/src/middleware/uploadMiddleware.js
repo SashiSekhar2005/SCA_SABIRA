@@ -109,9 +109,77 @@ function uploadVideoWithThumbnail(req, res, next) {
   })
 }
 
+function uploadRegistrationDocs(req, res, next) {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      if (file.fieldname === 'aadhaar') {
+        if (!IMAGE_MIME_TYPES.has(file.mimetype) && file.mimetype !== 'application/pdf') {
+          const err = new Error(`Unsupported Aadhaar file type: ${file.mimetype}`)
+          err.statusCode = 400
+          return cb(err)
+        }
+        return cb(null, true)
+      }
+      if (!IMAGE_MIME_TYPES.has(file.mimetype)) {
+        const err = new Error(`Unsupported ${file.fieldname} image type: ${file.mimetype}`)
+        err.statusCode = 400
+        return cb(err)
+      }
+      return cb(null, true)
+    },
+  })
+
+  upload.fields([
+    { name: 'photo', maxCount: 1 },
+    { name: 'signature', maxCount: 1 },
+    { name: 'aadhaar', maxCount: 1 },
+  ])(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError) {
+        return res.status(400).json({ error: err.message })
+      }
+      return res.status(err.statusCode || 400).json({ error: err.message })
+    }
+    return next()
+  })
+}
+
+function uploadSettingsAssets(req, res, next) {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      if (!IMAGE_MIME_TYPES.has(file.mimetype)) {
+        const err = new Error(`Unsupported ${file.fieldname} image type: ${file.mimetype}`)
+        err.statusCode = 400
+        return cb(err)
+      }
+      return cb(null, true)
+    },
+  })
+
+  upload.fields([
+    { name: 'paymentScanner', maxCount: 1 },
+    { name: 'digitalSignature', maxCount: 1 },
+    { name: 'stamp', maxCount: 1 },
+  ])(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError) {
+        return res.status(400).json({ error: err.message })
+      }
+      return res.status(err.statusCode || 400).json({ error: err.message })
+    }
+    return next()
+  })
+}
+
 module.exports = {
   uploadMaterialFile,
   uploadVideoFile,
   uploadCourseImage,
   uploadVideoWithThumbnail,
+  uploadRegistrationDocs,
+  uploadSettingsAssets,
 }

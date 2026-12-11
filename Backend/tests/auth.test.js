@@ -147,7 +147,7 @@ test('seeded admin can log in and access protected /api/v1/auth/me', async () =>
     assert.equal(loginRes.status, 200)
     const loginBody = await loginRes.json()
     assert.ok(loginBody.token)
-    assert.equal(loginBody.user.email, 'seeded.admin@Smart.test')
+    assert.equal(loginBody.user.email, 'seeded.admin@smart.test')
     assert.equal(loginBody.user.isSeeded, true)
 
     const meRes = await fetch(`${ctx.baseUrl}/api/v1/auth/me`, {
@@ -155,7 +155,7 @@ test('seeded admin can log in and access protected /api/v1/auth/me', async () =>
     })
     assert.equal(meRes.status, 200)
     const meBody = await meRes.json()
-    assert.equal(meBody.user.email, 'seeded.admin@Smart.test')
+    assert.equal(meBody.user.email, 'seeded.admin@smart.test')
     assert.equal(meBody.user.role, 'admin')
   } finally {
     await ctx.close()
@@ -204,7 +204,7 @@ test('admin can replace seeded email and password, revoking old token', async ()
     })
     assert.equal(updateRes.status, 200)
     const updateBody = await updateRes.json()
-    assert.equal(updateBody.user.email, 'new.admin@Smart.test')
+    assert.equal(updateBody.user.email, 'new.admin@smart.test')
     assert.equal(updateBody.user.name, 'Smart Owner')
     assert.equal(updateBody.user.isSeeded, false)
 

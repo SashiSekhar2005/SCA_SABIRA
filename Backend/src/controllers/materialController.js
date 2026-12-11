@@ -1,22 +1,26 @@
+const { paginateArray } = require('../utils/pagination')
+
 function listMaterials({ materialModel }) {
   return async (req, res, next) => {
     try {
       const { courseId, course, category } = req.query || {}
 
       if (req.user?.role === 'student') {
-        const materials = await materialModel.listMaterials({
+        const allMaterials = await materialModel.listMaterials({
           course: req.user.course,
           category,
         })
-        return res.status(200).json({ materials })
+        const { items: materials, pagination } = paginateArray(allMaterials, req.query)
+        return res.status(200).json({ materials, pagination })
       }
 
-      const materials = await materialModel.listMaterials({
+      const allMaterials = await materialModel.listMaterials({
         courseId,
         course,
         category,
       })
-      return res.status(200).json({ materials })
+      const { items: materials, pagination } = paginateArray(allMaterials, req.query)
+      return res.status(200).json({ materials, pagination })
     } catch (error) {
       return next(error)
     }

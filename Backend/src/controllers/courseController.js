@@ -1,12 +1,15 @@
+const { paginateArray } = require('../utils/pagination')
+
 function listCourses({ courseModel }) {
   return async (req, res, next) => {
     try {
       const { category, featured } = req.query || {}
-      const courses = await courseModel.listCourses({
+      const allCourses = await courseModel.listCourses({
         category,
         featured: featured !== undefined ? featured === 'true' : undefined,
       })
-      return res.status(200).json({ courses })
+      const { items: courses, pagination } = paginateArray(allCourses, req.query)
+      return res.status(200).json({ courses, pagination })
     } catch (error) {
       return next(error)
     }

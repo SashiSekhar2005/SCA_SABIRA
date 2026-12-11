@@ -19,9 +19,9 @@ function createMailerService(smtpConfig) {
         host: smtpConfig.host,
         port: Number(smtpConfig.port) || 587,
         secure: Number(smtpConfig.port) === 465,
-        connectionTimeout: 4000,
-        greetingTimeout: 4000,
-        socketTimeout: 5000,
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
         auth: {
           user: cleanUser,
           pass: cleanPass,
@@ -158,11 +158,152 @@ function createMailerService(smtpConfig) {
     return { sent: true, to: recipient }
   }
 
+  async function sendRegistrationSubmittedEmail({ registration }) {
+    if (!registration?.email) {
+      return { sent: false, reason: 'No student email provided' }
+    }
+    if (!configured || !transporter) {
+      return {
+        sent: false,
+        reason: 'SMTP not configured (set SMTP_PASS in Backend/.env to enable email delivery)',
+      }
+    }
+
+    const subject = `Registration Received (Status: Pending) — ${registration.registrationNo}`
+    const text = [
+      `Hello ${registration.fullName},`,
+      '',
+      'Thank you for submitting your registration at Smart Computer Academy & Studio.',
+      `Registration Number: ${registration.registrationNo}`,
+      `Course: ${registration.course}`,
+      `Application Status: ${registration.status || 'Pending'}`,
+      `Payment Status: ${registration.paymentStatus || 'Pending'} (₹${registration.paymentAmount || 0})`,
+      '',
+      'Your application is currently under review. Once approved by the academy, you will receive another email.',
+      'You can track your status, Payment Receipt, Era ID, Admit Card, and Certificate anytime on our website under Registration -> Check Status.',
+      '',
+      'Regards,',
+      'Smart Computer Academy & Studio',
+      'Near SBI ATM, Station Bazar, Sabira, Odisha · 7978322472 / 9937670299',
+    ].join('\n')
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background: #0f214d; color: #ffffff; padding: 20px 24px;">
+          <h2 style="margin: 0; font-size: 20px;">Smart Computer Academy &amp; Studio</h2>
+          <p style="margin: 4px 0 0; font-size: 13px; color: #fbbf24;">Registration Submitted — Status: Pending</p>
+        </div>
+        <div style="padding: 24px; color: #0f172a;">
+          <p>Hello <strong>${registration.fullName}</strong>,</p>
+          <p>We have received your online admission registration. Your application is currently <strong>Pending</strong> verification by the academy.</p>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
+            <p style="margin: 4px 0;"><strong>Registration No:</strong> <span style="color: #1d4ed8; font-weight: bold;">${registration.registrationNo}</span></p>
+            <p style="margin: 4px 0;"><strong>Course:</strong> ${registration.course}</p>
+            <p style="margin: 4px 0;"><strong>Application Status:</strong> <span style="color: #b45309; font-weight: bold;">${registration.status || 'Pending'}</span></p>
+            <p style="margin: 4px 0;"><strong>Payment Status:</strong> ${registration.paymentStatus || 'Pending'} (₹${registration.paymentAmount || 0})</p>
+          </div>
+          <p style="font-size: 13px; color: #475569;">
+            Save your Registration Number. You can check your status, print your Payment Receipt, and view your Era ID, Admit Card, and Certificate under <strong>Registration → Check Status</strong>.
+          </p>
+        </div>
+        <div style="background: #f1f5f9; padding: 12px 24px; font-size: 12px; color: #64748b;">
+          Near SBI ATM, Station Bazar, Sabira, Odisha · 7978322472 / 9937670299
+        </div>
+      </div>
+    `
+
+    await transporter.sendMail({
+      from: smtpConfig.from || smtpConfig.user,
+      to: registration.email,
+      subject,
+      text,
+      html,
+    })
+
+    return { sent: true, to: registration.email }
+  }
+
+  async function sendRegistrationStatusEmail({ registration }) {
+    if (!registration?.email) {
+      return { sent: false, reason: 'No student email provided' }
+    }
+    if (!configured || !transporter) {
+      return {
+        sent: false,
+        reason: 'SMTP not configured (set SMTP_PASS in Backend/.env to enable email delivery)',
+      }
+    }
+
+    const subject = `Registration Update (${registration.status}) — ${registration.registrationNo}`
+    const text = [
+      `Hello ${registration.fullName},`,
+      '',
+      'Your registration at Smart Computer Academy & Studio has been updated:',
+      `Registration Number: ${registration.registrationNo}`,
+      `Course: ${registration.course}`,
+      `Application Status: ${registration.status}`,
+      `Payment Status: ${registration.paymentStatus} (₹${registration.paymentAmount || 0})`,
+      registration.eraUserId ? `Era User ID: ${registration.eraUserId}` : null,
+      registration.eraPassword ? `Era Password: ${registration.eraPassword}` : null,
+      registration.admitCardReady ? `Admit Card: Ready (Roll No: ${registration.rollNumber || 'Assigned'})` : null,
+      registration.certificateReady ? `Certificate: Ready (${registration.certificateNo || 'Issued'})` : null,
+      registration.remarks ? `Remarks: ${registration.remarks}` : null,
+      '',
+      'Please visit Registration -> Check Status on our website to view and print your updated details.',
+      '',
+      'Regards,',
+      'Smart Computer Academy & Studio',
+    ]
+      .filter(Boolean)
+      .join('\n')
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+        <div style="background: #0f214d; color: #ffffff; padding: 20px 24px;">
+          <h2 style="margin: 0; font-size: 20px;">Smart Computer Academy &amp; Studio</h2>
+          <p style="margin: 4px 0 0; font-size: 13px; color: #fbbf24;">Registration Status Update: ${registration.status}</p>
+        </div>
+        <div style="padding: 24px; color: #0f172a;">
+          <p>Hello <strong>${registration.fullName}</strong>,</p>
+          <p>Your admission status has been updated. Please check the summary below:</p>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 16px 0;">
+            <p style="margin: 4px 0;"><strong>Registration No:</strong> <span style="color: #1d4ed8; font-weight: bold;">${registration.registrationNo}</span></p>
+            <p style="margin: 4px 0;"><strong>Course:</strong> ${registration.course}</p>
+            <p style="margin: 4px 0;"><strong>Application Status:</strong> <strong style="color: #166534;">${registration.status}</strong></p>
+            <p style="margin: 4px 0;"><strong>Payment Status:</strong> ${registration.paymentStatus} (₹${registration.paymentAmount || 0})</p>
+            ${registration.eraUserId ? `<p style="margin: 4px 0;"><strong>Era User ID:</strong> ${registration.eraUserId} ${registration.eraPassword ? `(Password: ${registration.eraPassword})` : ''}</p>` : ''}
+            ${registration.admitCardReady ? `<p style="margin: 4px 0;"><strong>Admit Card:</strong> Ready to Print (Roll No: ${registration.rollNumber || 'Assigned'})</p>` : ''}
+            ${registration.certificateReady ? `<p style="margin: 4px 0;"><strong>Certificate:</strong> Ready (${registration.certificateNo || 'Issued'})</p>` : ''}
+            ${registration.remarks ? `<p style="margin: 6px 0 0;"><strong>Remarks:</strong> ${registration.remarks}</p>` : ''}
+          </div>
+          <p style="font-size: 13px; color: #475569;">
+            Visit <strong>Registration → Check Status</strong> on our website using your Registration Number and Mobile/DOB to print your Receipt, Admit Card, or view your Certificate.
+          </p>
+        </div>
+        <div style="background: #f1f5f9; padding: 12px 24px; font-size: 12px; color: #64748b;">
+          Near SBI ATM, Station Bazar, Sabira, Odisha · 7978322472 / 9937670299
+        </div>
+      </div>
+    `
+
+    await transporter.sendMail({
+      from: smtpConfig.from || smtpConfig.user,
+      to: registration.email,
+      subject,
+      text,
+      html,
+    })
+
+    return { sent: true, to: registration.email }
+  }
+
   return {
     isConfigured: () => configured,
     verifyConnection,
     sendStudentWelcomeEmail,
     sendEnquiryEmail,
+    sendRegistrationSubmittedEmail,
+    sendRegistrationStatusEmail,
   }
 }
 

@@ -1,9 +1,12 @@
+const { paginateArray } = require('../utils/pagination')
+
 function listPhotos({ galleryModel }) {
   return async (req, res, next) => {
     try {
       const { category } = req.query || {}
-      const photos = await galleryModel.listPhotos({ category })
-      return res.status(200).json({ photos })
+      const allPhotos = await galleryModel.listPhotos({ category })
+      const { items: photos, pagination } = paginateArray(allPhotos, req.query)
+      return res.status(200).json({ photos, pagination })
     } catch (error) {
       return next(error)
     }

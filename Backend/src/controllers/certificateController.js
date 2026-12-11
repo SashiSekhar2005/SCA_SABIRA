@@ -1,17 +1,21 @@
+const { paginateArray } = require('../utils/pagination')
+
 function listCertificates({ certificateModel }) {
   return async (req, res, next) => {
     try {
       const { studentId, course } = req.query || {}
 
       if (req.user?.role === 'student') {
-        const certificates = await certificateModel.listCertificates({
+        const allCerts = await certificateModel.listCertificates({
           studentId: req.user.studentId,
         })
-        return res.status(200).json({ certificates })
+        const { items: certificates, pagination } = paginateArray(allCerts, req.query)
+        return res.status(200).json({ certificates, pagination })
       }
 
-      const certificates = await certificateModel.listCertificates({ studentId, course })
-      return res.status(200).json({ certificates })
+      const allCerts = await certificateModel.listCertificates({ studentId, course })
+      const { items: certificates, pagination } = paginateArray(allCerts, req.query)
+      return res.status(200).json({ certificates, pagination })
     } catch (error) {
       return next(error)
     }
