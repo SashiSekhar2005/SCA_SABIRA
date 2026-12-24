@@ -2,12 +2,11 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
 const { createApp } = require('../src/app')
-const { Course } = require('../src/models/Course')
 const { hashPassword, verifyPassword } = require('../src/utils/crypto')
 
 const TEST_SECRET = 'test_secret_key_for_Smart_academy_at_least_32_chars'
 
-function startCourseTestServer() {
+function startMaterialsTestServer() {
   const adminDoc = {
     id: '507f1f77bcf86cd799439011',
     name: 'Academy Admin',
@@ -18,7 +17,6 @@ function startCourseTestServer() {
     tokenVersion: 1,
   }
 
-  const courses = []
   const materials = []
 
   const adminModel = {
@@ -29,29 +27,6 @@ function startCourseTestServer() {
       if (email.trim().toLowerCase() !== adminDoc.email) return null
       if (!verifyPassword(password, adminDoc.passwordHash)) return null
       return { ...adminDoc }
-    },
-  }
-
-  const courseModel = {
-    async createCourse(data) {
-      const item = { id: `crs-${courses.length + 1}`, ...data }
-      courses.push(item)
-      return item
-    },
-    async listCourses({ category, featured } = {}) {
-      return courses.filter(
-        (c) =>
-          (!category || category === 'All Courses' || c.category === category) &&
-          (featured === undefined || c.featured === featured)
-      )
-    },
-    async findById(id) {
-      return courses.find((c) => c.id === id) || null
-    },
-    async deleteCourse(id) {
-      const idx = courses.findIndex((c) => c.id === id)
-      if (idx === -1) return null
-      return courses.splice(idx, 1)[0]
     },
   }
 
@@ -102,7 +77,6 @@ function startCourseTestServer() {
     jwtSecret: TEST_SECRET,
     dbName: 'SCA',
     adminModel,
-    courseModel,
     materialModel,
     cloudinaryService,
   })
@@ -118,12 +92,8 @@ function startCourseTestServer() {
   })
 }
 
-test('Mongoose Course model uses courses collection', () => {
-  assert.equal(Course.collection.collectionName, 'courses')
-})
-
-test('admin creates course with Cloudinary image and attaches PDF study material under courseId', async () => {
-  const ctx = await startCourseTestServer()
+test('admin attaches PDF study material for a static course and lists it', async () => {
+  const ctx = await startMaterialsTestServer()
   try {
     const loginRes = await fetch(`${ctx.baseUrl}/api/v1/auth/login`, {
       method: 'POST',
@@ -132,41 +102,13 @@ test('admin creates course with Cloudinary image and attaches PDF study material
     })
     const { token } = await loginRes.json()
 
-    // 1. Create course with image
-    const courseForm = new FormData()
-    courseForm.append('title', 'Python with AI')
-    courseForm.append('category', 'Web & Programming')
-    courseForm.append('duration', '4 months')
-    courseForm.append('level', 'Career Track')
-    courseForm.append('mode', 'Classroom / Online')
-    courseForm.append('price', '₹9,500')
-    courseForm.append('description', 'Hands-on Python & AI workflows.')
-    courseForm.append('highlights', 'Python basics\nAPIs & Automation\nMini AI project')
-    courseForm.append(
-      'image',
-      new Blob(['fake-png'], { type: 'image/png' }),
-      'python-course.png'
-    )
-
-    const createCourseRes = await fetch(`${ctx.baseUrl}/api/v1/courses`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: courseForm,
-    })
-    assert.equal(createCourseRes.status, 201)
-    const { course } = await createCourseRes.json()
-    assert.equal(course.title, 'Python with AI')
-    assert.ok(course.imageUrl.includes('res.cloudinary.com'))
-    assert.equal(course.highlights.length, 3)
-
-    // 2. Upload PDF study material linked to courseId
     const matForm = new FormData()
-    matForm.append('title', 'Python Module 1 PDF')
-    matForm.append('courseId', course.id)
+    matForm.append('title', 'OS-CIT Module 1 PDF')
+    matForm.append('course', 'OS-CIT')
     matForm.append('category', 'Notes')
     matForm.append(
       'file',
-      new Blob(['%PDF-1.4 python notes'], { type: 'application/pdf' }),
+      new Blob(['%PDF-1.4 oscit notes'], { type: 'application/pdf' }),
       'module-1.pdf'
     )
 
@@ -177,16 +119,15 @@ test('admin creates course with Cloudinary image and attaches PDF study material
     })
     assert.equal(uploadMatRes.status, 201)
     const { material } = await uploadMatRes.json()
-    assert.equal(material.courseId, course.id)
-    assert.equal(material.course, 'Python with AI')
+    assert.equal(material.course, 'OS-CIT')
 
-    // 3. Public GET /api/v1/courses/:id returns course + its linked PDF materials
-    const detailRes = await fetch(`${ctx.baseUrl}/api/v1/courses/${course.id}`)
-    assert.equal(detailRes.status, 200)
-    const detailBody = await detailRes.json()
-    assert.equal(detailBody.course.id, course.id)
-    assert.equal(detailBody.materials.length, 1)
-    assert.equal(detailBody.materials[0].title, 'Python Module 1 PDF')
+    const listRes = await fetch(`${ctx.baseUrl}/api/v1/materials?course=OS-CIT`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    assert.equal(listRes.status, 200)
+    const listBody = await listRes.json()
+    assert.equal(listBody.materials.length, 1)
+    assert.equal(listBody.materials[0].title, 'OS-CIT Module 1 PDF')
   } finally {
     await ctx.close()
   }

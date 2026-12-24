@@ -38,11 +38,6 @@ test('paginateArray slices items and computes metadata accurately', () => {
 })
 
 test('list endpoints return paginated slices and pagination metadata when ?page & ?limit are passed', async () => {
-  const sampleCourses = Array.from({ length: 7 }, (_, i) => ({
-    id: `c-${i + 1}`,
-    title: `Course ${i + 1}`,
-    category: 'Office & Basics',
-  }))
   const samplePhotos = Array.from({ length: 5 }, (_, i) => ({
     id: `g-${i + 1}`,
     title: `Photo ${i + 1}`,
@@ -59,11 +54,6 @@ test('list endpoints return paginated slices and pagination metadata when ?page 
     adminPassword: 'AdminPassword@123',
     jwtSecret: TEST_SECRET,
     dbName: 'SCA',
-    courseModel: {
-      async listCourses() {
-        return sampleCourses
-      },
-    },
     galleryModel: {
       async listPhotos() {
         return samplePhotos
@@ -82,14 +72,6 @@ test('list endpoints return paginated slices and pagination metadata when ?page 
   const baseUrl = `http://127.0.0.1:${server.address().port}`
 
   try {
-    const crsRes = await fetch(`${baseUrl}/api/v1/courses?page=2&limit=3`)
-    assert.equal(crsRes.status, 200)
-    const crsBody = await crsRes.json()
-    assert.equal(crsBody.courses.length, 3)
-    assert.equal(crsBody.courses[0].id, 'c-4')
-    assert.equal(crsBody.pagination.total, 7)
-    assert.equal(crsBody.pagination.totalPages, 3)
-
     const galRes = await fetch(`${baseUrl}/api/v1/gallery?page=2&limit=4`)
     assert.equal(galRes.status, 200)
     const galBody = await galRes.json()

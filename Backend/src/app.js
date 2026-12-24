@@ -6,7 +6,6 @@ const { createCloudinaryService } = require('./config/cloudinary')
 const { createMailerService } = require('./config/mailer')
 const { createMongoAdminStore } = require('./models/Admin')
 const { createMongoStudentStore } = require('./models/Student')
-const { createMongoCourseStore } = require('./models/Course')
 const { createMongoStudyMaterialStore } = require('./models/StudyMaterial')
 const { createMongoVideoStore } = require('./models/Video')
 const { createMongoGalleryStore } = require('./models/Gallery')
@@ -17,7 +16,6 @@ const { createMongoSiteSettingsStore } = require('./models/SiteSettings')
 const { createAuthMiddleware } = require('./middleware/authMiddleware')
 const { createAuthController } = require('./controllers/authController')
 const { createStudentController } = require('./controllers/studentController')
-const { createCourseController } = require('./controllers/courseController')
 const { createMaterialController } = require('./controllers/materialController')
 const { createVideoController } = require('./controllers/videoController')
 const { createGalleryController } = require('./controllers/galleryController')
@@ -29,7 +27,6 @@ const { createDashboardController } = require('./controllers/dashboardController
 const { createEnquiryController } = require('./controllers/enquiryController')
 const { createAuthRouter } = require('./routes/authRoutes')
 const { createStudentRouter } = require('./routes/studentRoutes')
-const { createCourseRouter } = require('./routes/courseRoutes')
 const { createMaterialRouter } = require('./routes/materialRoutes')
 const { createVideoRouter } = require('./routes/videoRoutes')
 const { createGalleryRouter } = require('./routes/galleryRoutes')
@@ -50,7 +47,6 @@ function createApp(overrides = {}) {
 
   const adminModel = overrides.adminModel || createMongoAdminStore(config)
   const studentModel = overrides.studentModel || createMongoStudentStore()
-  const courseModel = overrides.courseModel || createMongoCourseStore()
   const materialModel = overrides.materialModel || createMongoStudyMaterialStore()
   const videoModel = overrides.videoModel || createMongoVideoStore()
   const galleryModel = overrides.galleryModel || createMongoGalleryStore()
@@ -76,14 +72,8 @@ function createApp(overrides = {}) {
     mailerService,
     cloudinaryService,
   })
-  const courseController = createCourseController({
-    courseModel,
-    materialModel,
-    cloudinaryService,
-  })
   const materialController = createMaterialController({
     materialModel,
-    courseModel,
     cloudinaryService,
   })
   const videoController = createVideoController({
@@ -112,7 +102,6 @@ function createApp(overrides = {}) {
     cloudinaryService,
   })
   const dashboardController = createDashboardController({
-    courseModel,
     studentModel,
     materialModel,
     videoModel,
@@ -173,7 +162,6 @@ function createApp(overrides = {}) {
 
   const authRouter = createAuthRouter({ authController, authMiddleware })
   const studentRouter = createStudentRouter({ studentController, authMiddleware })
-  const courseRouter = createCourseRouter({ courseController, authMiddleware })
   const materialRouter = createMaterialRouter({ materialController, authMiddleware })
   const videoRouter = createVideoRouter({ videoController, authMiddleware })
   const galleryRouter = createGalleryRouter({ galleryController, authMiddleware })
@@ -186,7 +174,6 @@ function createApp(overrides = {}) {
 
   app.use('/api/v1/auth', authRouter)
   app.use('/api/v1/students', studentRouter)
-  app.use('/api/v1/courses', courseRouter)
   app.use('/api/v1/materials', materialRouter)
   app.use('/api/v1/videos', videoRouter)
   app.use('/api/v1/gallery', galleryRouter)
@@ -200,7 +187,6 @@ function createApp(overrides = {}) {
   // Compatibility aliases
   app.use('/auth', authRouter)
   app.use('/students', studentRouter)
-  app.use('/courses', courseRouter)
   app.use('/materials', materialRouter)
   app.use('/videos', videoRouter)
   app.use('/gallery', galleryRouter)
@@ -219,7 +205,6 @@ function createApp(overrides = {}) {
     config,
     adminModel,
     studentModel,
-    courseModel,
     materialModel,
     videoModel,
     galleryModel,

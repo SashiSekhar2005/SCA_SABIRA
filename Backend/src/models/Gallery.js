@@ -62,7 +62,7 @@ function createMongoGalleryStore() {
     async listPhotos({ category } = {}) {
       const query = {}
       if (category && category !== 'All') query.category = category
-      const list = await Gallery.find(query).sort({ createdAt: -1 })
+      const list = await Gallery.find(query).sort({ createdAt: 1 })
       return list.map(sanitizePhoto)
     },
 

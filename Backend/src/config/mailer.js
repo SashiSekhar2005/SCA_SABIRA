@@ -3,9 +3,9 @@ const nodemailer = require('nodemailer')
 function isSmtpConfigured(smtp) {
   return Boolean(
     smtp?.host &&
-      smtp?.user &&
-      smtp?.pass &&
-      smtp.pass !== 'your_gmail_app_password'
+    smtp?.user &&
+    smtp?.pass &&
+    smtp.pass !== 'your_gmail_app_password'
   )
 }
 
@@ -16,17 +16,17 @@ function createMailerService(smtpConfig) {
 
   const transporter = configured
     ? nodemailer.createTransport({
-        host: smtpConfig.host,
-        port: Number(smtpConfig.port) || 587,
-        secure: Number(smtpConfig.port) === 465,
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 15000,
-        auth: {
-          user: cleanUser,
-          pass: cleanPass,
-        },
-      })
+      host: smtpConfig.host,
+      port: Number(smtpConfig.port) || 587,
+      secure: Number(smtpConfig.port) === 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+      auth: {
+        user: cleanUser,
+        pass: cleanPass,
+      },
+    })
     : null
 
   async function verifyConnection() {

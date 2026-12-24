@@ -27,22 +27,13 @@ function listMaterials({ materialModel }) {
   }
 }
 
-function uploadMaterial({ materialModel, courseModel, cloudinaryService }) {
+function uploadMaterial({ materialModel, cloudinaryService }) {
   return async (req, res, next) => {
     try {
       const { title, description, courseId, course, category } = req.validatedBody
 
-      let resolvedCourseTitle = course
-      let resolvedCourseId = courseId
-
-      if (courseId && courseModel) {
-        const foundCourse = await courseModel.findById(courseId)
-        if (!foundCourse) {
-          return res.status(404).json({ error: 'Selected course not found' })
-        }
-        resolvedCourseTitle = foundCourse.title
-        resolvedCourseId = foundCourse.id
-      }
+      const resolvedCourseTitle = course
+      const resolvedCourseId = courseId || null
 
       const uploaded = await cloudinaryService.uploadBuffer(req.file.buffer, {
         folder: 'sca/study-materials',

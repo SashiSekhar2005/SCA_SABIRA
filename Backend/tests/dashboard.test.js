@@ -27,14 +27,6 @@ function startDashboardTestServer() {
     },
   }
 
-  const courseModel = {
-    async listCourses() {
-      return [
-        { id: 'c1', title: 'Computer Basics & AI', category: 'Office & Basics' },
-        { id: 'c2', title: 'Tally Prime with GST', category: 'Accounting & Tally' },
-      ]
-    },
-  }
   const studentModel = {
     async listStudents() {
       return [
@@ -70,7 +62,6 @@ function startDashboardTestServer() {
     jwtSecret: TEST_SECRET,
     dbName: 'SCA',
     adminModel,
-    courseModel,
     studentModel,
     materialModel,
     videoModel,
@@ -108,7 +99,6 @@ test('GET /api/v1/admin/dashboard regulates totals, pie chart breakdowns, and re
     assert.equal(dashRes.status, 200)
     const body = await dashRes.json()
 
-    assert.equal(body.totals.courses, 2)
     assert.equal(body.totals.students, 2)
     assert.equal(body.totals.activeStudents, 1)
     assert.equal(body.totals.inactiveStudents, 1)
@@ -117,10 +107,9 @@ test('GET /api/v1/admin/dashboard regulates totals, pie chart breakdowns, and re
     assert.equal(body.totals.gallery, 1)
     assert.equal(body.totals.certificates, 1)
 
-    assert.equal(body.charts.contentDistribution.length, 6)
+    assert.equal(body.charts.contentDistribution.length, 5)
     assert.equal(body.charts.studentsByCourse[0].label, 'Tally Prime with GST')
     assert.equal(body.charts.studentsByCourse[0].value, 2)
-    assert.equal(body.recent.courses.length, 2)
   } finally {
     await ctx.close()
   }

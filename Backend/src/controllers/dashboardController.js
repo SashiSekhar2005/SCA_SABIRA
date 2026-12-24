@@ -14,7 +14,6 @@ function groupCounts(items, keyField, fallbackLabel = 'Other') {
 }
 
 function getAdminDashboard({
-  courseModel,
   studentModel,
   materialModel,
   videoModel,
@@ -23,8 +22,7 @@ function getAdminDashboard({
 }) {
   return async (_req, res, next) => {
     try {
-      const [courses, students, materials, videos, gallery, certificates] = await Promise.all([
-        courseModel.listCourses(),
+      const [students, materials, videos, gallery, certificates] = await Promise.all([
         studentModel.listStudents(),
         materialModel.listMaterials(),
         videoModel.listVideos(),
@@ -36,7 +34,6 @@ function getAdminDashboard({
       const inactiveStudents = students.length - activeStudents
 
       const contentDistribution = [
-        { label: 'Courses', value: courses.length, color: '#1d4ed8' },
         { label: 'Course PDFs', value: materials.length, color: '#6d28d9' },
         { label: 'Students', value: students.length, color: '#059669' },
         { label: 'Certificates', value: certificates.length, color: '#0284c7' },
@@ -46,7 +43,6 @@ function getAdminDashboard({
 
       return res.status(200).json({
         totals: {
-          courses: courses.length,
           materials: materials.length,
           students: students.length,
           activeStudents,
@@ -64,7 +60,6 @@ function getAdminDashboard({
         },
         recent: {
           students: students.slice(0, 5),
-          courses: courses.slice(0, 5),
           materials: materials.slice(0, 5),
         },
       })
