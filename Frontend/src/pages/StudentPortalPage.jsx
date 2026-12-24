@@ -3,6 +3,7 @@ import logoImg from '../assets/Logo.png'
 import PasswordInput from '../components/PasswordInput'
 import { useRouter } from '../routerContext'
 import { api } from '../services/api'
+import { COURSES } from '../data/siteData'
 
 const STUDENT_TOKEN_KEY = 'sca_student_token'
 const MATERIAL_CATEGORIES = ['All', 'Notes', 'Lab Guide', 'Assignment', 'Syllabus']
@@ -94,16 +95,15 @@ function StudentPortalPage({ onAuthChange }) {
         return
       }
 
-      const [matRes, certRes, crsRes] = await Promise.allSettled([
+      const [matRes, certRes] = await Promise.allSettled([
         api.listMaterials(token),
         api.listCertificates(token),
-        api.listCourses(),
       ])
 
       if (!active) return
       if (matRes.status === 'fulfilled') setMaterials(matRes.value.materials || [])
       if (certRes.status === 'fulfilled') setCertificates(certRes.value.certificates || [])
-      if (crsRes.status === 'fulfilled') setCourses(crsRes.value.courses || [])
+      setCourses(COURSES)
     }
 
     loadPortal()
@@ -117,14 +117,13 @@ function StudentPortalPage({ onAuthChange }) {
     setRefreshing(true)
     setPortalError('')
     try {
-      const [matRes, certRes, crsRes] = await Promise.allSettled([
+      const [matRes, certRes] = await Promise.allSettled([
         api.listMaterials(token),
         api.listCertificates(token),
-        api.listCourses(),
       ])
       if (matRes.status === 'fulfilled') setMaterials(matRes.value.materials || [])
       if (certRes.status === 'fulfilled') setCertificates(certRes.value.certificates || [])
-      if (crsRes.status === 'fulfilled') setCourses(crsRes.value.courses || [])
+      setCourses(COURSES)
     } catch (err) {
       setPortalError(err.message || 'Unable to refresh portal data.')
     } finally {

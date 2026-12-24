@@ -18,7 +18,7 @@ function AdminSettingsTab({
   const [upiId, setUpiId] = useState(siteSettings?.upiId || '')
   const [paymentNote, setPaymentNote] = useState(
     siteSettings?.paymentNote ||
-      'Scan the QR code or pay to the UPI ID and enter your Transaction / UTR ID.'
+    'Scan the QR code or pay to the UPI ID and enter your Transaction / UTR ID.'
   )
   const [scannerFile, setScannerFile] = useState(null)
   const [signatureFile, setSignatureFile] = useState(null)
@@ -32,7 +32,7 @@ function AdminSettingsTab({
     setUpiId(siteSettings.upiId || '')
     setPaymentNote(
       siteSettings.paymentNote ||
-        'Scan the QR code or pay to the UPI ID and enter your Transaction / UTR ID.'
+      'Scan the QR code or pay to the UPI ID and enter your Transaction / UTR ID.'
     )
     setRemoveScanner(false)
     setRemoveSignature(false)

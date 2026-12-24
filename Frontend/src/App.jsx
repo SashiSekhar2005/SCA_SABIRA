@@ -1,27 +1,23 @@
 import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
-// import EnquiryModal from './components/EnquiryModal'
 import NotificationPopup from './components/NotificationPopup'
 import WhatsAppWidget from './components/WhatsAppWidget'
 import { api } from './services/api'
 import HomePage from './pages/HomePage'
 import RegistrationPage from './pages/RegistrationPage'
 import AcademyPage from './pages/AcademyPage'
+import CourseDetailPage from './pages/CourseDetailPage'
 import StudioPage from './pages/StudioPage'
 import GalleryPage from './pages/GalleryPage'
-import AboutPage from './pages/AboutPage'
-import AboutContactPage from './pages/AboutContactPage'
 import ContactPage from './pages/ContactPage'
 import StudentPortalPage from './pages/StudentPortalPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import { RouterProvider } from './router'
 import { useRouter } from './routerContext'
-import './App.css'
 
 function AppContent() {
-  const { path } = useRouter()
-  // const [enquiryTopic, setEnquiryTopic] = useState(null)
+  const { path, navigate } = useRouter()
   const [isAdminActive, setIsAdminActive] = useState(false)
   const [isStudentActive, setIsStudentActive] = useState(false)
   const [activeNotification, setActiveNotification] = useState(null)
@@ -70,27 +66,33 @@ function AppContent() {
 
   const renderPage = () => {
     switch (path) {
+      case '/courses':
       case '/academy':
-        return <AcademyPage onOpenEnquiry={(topic) => setEnquiryTopic(topic)} />
+        return <AcademyPage onOpenEnquiry={() => navigate('/contact')} />
+      case '/courses/oscit':
+        return <CourseDetailPage courseSlug="oscit" />
+      case '/courses/oscit-a':
+        return <CourseDetailPage courseSlug="oscit-a" />
+      case '/courses/oscit-a-plus':
+        return <CourseDetailPage courseSlug="oscit-a-plus" />
+      case '/courses/pgdca':
+        return <CourseDetailPage courseSlug="pgdca" />
+      case '/admission':
       case '/registration':
         return <RegistrationPage />
       case '/studio':
-        return <StudioPage onOpenEnquiry={(topic) => setEnquiryTopic(topic)} />
+        return <StudioPage onOpenEnquiry={() => navigate('/contact')} />
       case '/gallery':
         return <GalleryPage />
-      case '/about':
-        return <AboutPage />
       case '/contact':
         return <ContactPage />
-      case '/about-contact':
-        return <AboutContactPage />
       case '/portal':
         return <StudentPortalPage onAuthChange={setIsStudentActive} />
       case '/admin':
         return <AdminDashboardPage onAuthChange={setIsAdminActive} />
       case '/':
       default:
-        return <HomePage onOpenEnquiry={(topic) => setEnquiryTopic(topic)} />
+        return <HomePage onOpenEnquiry={() => navigate('/contact')} />
     }
   }
 
@@ -100,7 +102,7 @@ function AppContent() {
       <main className="main-content">{renderPage()}</main>
       {!hidePublicChrome && (
         <>
-          <Footer onOpenEnquiry={(topic) => setEnquiryTopic(topic)} />
+          <Footer onOpenEnquiry={() => navigate('/contact')} />
           <WhatsAppWidget />
         </>
       )}
@@ -111,13 +113,6 @@ function AppContent() {
           onClose={handleCloseNotification}
         />
       )}
-
-      {/* {enquiryTopic && (
-        <EnquiryModal
-          topic={enquiryTopic}
-          onClose={() => setEnquiryTopic(null)}
-        />
-      )} */}
     </div>
   )
 }

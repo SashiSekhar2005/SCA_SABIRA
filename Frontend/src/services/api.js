@@ -70,15 +70,6 @@ export const api = {
   getStudentMe: (token) => request('/auth/student/me', { token }),
   studentLogout: (token) => request('/auth/student/logout', { method: 'POST', token }),
 
-  // Courses (Cloudinary Image + MongoDB)
-  listCourses: (query = '') => request(`/courses${query}`),
-  getCourse: (id) => request(`/courses/${id}`),
-  createCourse: (token, formData) =>
-    request('/courses', { method: 'POST', token, body: formData, isFormData: true }),
-  updateCourse: (token, id, formData) =>
-    request(`/courses/${id}`, { method: 'PUT', token, body: formData, isFormData: true }),
-  deleteCourse: (token, id) => request(`/courses/${id}`, { method: 'DELETE', token }),
-
   // Admin: Students & Dashboard Analytics
   getAdminDashboard: (token) => request('/admin/dashboard', { token }),
   listStudents: (token) => request('/students', { token }),

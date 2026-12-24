@@ -4,7 +4,6 @@ import { COURSES } from '../data/siteData'
 import { useRouter } from '../routerContext'
 import { api } from '../services/api'
 import AdminCertificatesTab from './admin/AdminCertificatesTab'
-import AdminCoursesTab from './admin/AdminCoursesTab'
 import AdminGalleryTab from './admin/AdminGalleryTab'
 import AdminLoginView from './admin/AdminLoginView'
 import AdminMaterialsTab from './admin/AdminMaterialsTab'
@@ -37,7 +36,7 @@ function AdminDashboardPage({ onAuthChange }) {
   const [searchTerm, setSearchTerm] = useState('')
 
   // Data lists
-  const [courses, setCourses] = useState([])
+  const [courses, setCourses] = useState(COURSES)
   const [students, setStudents] = useState([])
   const [materials, setMaterials] = useState([])
   const [videos, setVideos] = useState([])
@@ -165,10 +164,9 @@ function AdminDashboardPage({ onAuthChange }) {
         return
       }
 
-      const [dashRes, crsRes, stuRes, matRes, vidRes, galRes, certRes, notifRes, regRes, setRes, hlthRes] =
+      const [dashRes, stuRes, matRes, vidRes, galRes, certRes, notifRes, regRes, setRes, hlthRes] =
         await Promise.allSettled([
           api.getAdminDashboard(token),
-          api.listCourses(),
           api.listStudents(token),
           api.listMaterials(token),
           api.listVideos(),
@@ -185,15 +183,10 @@ function AdminDashboardPage({ onAuthChange }) {
       if (dashRes.status === 'fulfilled') setDashboardData(dashRes.value)
       if (hlthRes.status === 'fulfilled') setHealthInfo(hlthRes.value)
 
-      if (crsRes.status === 'fulfilled') {
-        const loadedCourses = crsRes.value.courses || []
-        setCourses(loadedCourses)
-        if (loadedCourses.length > 0) {
-          setMatCourseId(loadedCourses[0].id)
-          setStuCourse(loadedCourses[0].title)
-          setCertCourse(loadedCourses[0].title)
-        }
-      }
+      setCourses(COURSES)
+      setMatCourseId(COURSES[0].id)
+      setStuCourse(COURSES[0].title)
+      setCertCourse(COURSES[0].title)
 
       if (stuRes.status === 'fulfilled') setStudents(stuRes.value.students || [])
       if (matRes.status === 'fulfilled') setMaterials(matRes.value.materials || [])
@@ -629,7 +622,7 @@ function AdminDashboardPage({ onAuthChange }) {
           msg = `Updated gallery photo "${res.photo.title}".`
         } else {
           const res = await api.uploadGalleryPhoto(token, fd)
-          setGalleryPhotos((prev) => [res.photo, ...prev])
+          setGalleryPhotos((prev) => [...prev, res.photo])
           msg = `Uploaded gallery photo "${res.photo.title}" to Cloudinary.`
         }
         resetGalleryForm()
@@ -762,7 +755,6 @@ function AdminDashboardPage({ onAuthChange }) {
 
   const navItems = [
     { id: 'overview', label: 'Dashboard', count: null },
-    { id: 'courses', label: 'Courses', count: courses.length },
     { id: 'materials', label: 'Course PDFs', count: materials.length },
     { id: 'students', label: 'Students', count: students.length },
     { id: 'gallery', label: 'Gallery', count: galleryPhotos.length },
@@ -949,54 +941,6 @@ function AdminDashboardPage({ onAuthChange }) {
               breakdownChart={breakdownChart}
               setBreakdownChart={setBreakdownChart}
               selectTab={selectTab}
-            />
-          )}
-
-          {activeTab === 'courses' && (
-            <AdminCoursesTab
-              searchTerm={searchTerm}
-              setSearchTerm={setSearchTerm}
-              formOpen={formOpen}
-              setFormOpen={setFormOpen}
-              resetCourseForm={resetCourseForm}
-              handleSaveCourse={handleSaveCourse}
-              editingCourseId={editingCourseId}
-              setEditingCourseId={setEditingCourseId}
-              crsTitle={crsTitle}
-              setCrsTitle={setCrsTitle}
-              crsCategory={crsCategory}
-              setCrsCategory={setCrsCategory}
-              crsDuration={crsDuration}
-              setCrsDuration={setCrsDuration}
-              crsLevel={crsLevel}
-              setCrsLevel={setCrsLevel}
-              crsMode={crsMode}
-              setCrsMode={setCrsMode}
-              crsPrice={crsPrice}
-              setCrsPrice={setCrsPrice}
-              crsDesc={crsDesc}
-              setCrsDesc={setCrsDesc}
-              crsHighlights={crsHighlights}
-              setCrsHighlights={setCrsHighlights}
-              crsFeatured={crsFeatured}
-              setCrsFeatured={setCrsFeatured}
-              setCrsImage={setCrsImage}
-              filteredCourses={filteredCourses}
-              onDeleteCourse={(c) =>
-                runAdminAction(
-                  {
-                    loadingTitle: 'Deleting Course...',
-                    loadingSubtitle: `Removing "${c.title}"...`,
-                    successTitle: 'Course Deleted!',
-                  },
-                  async () => {
-                    await api.deleteCourse(token, c.id)
-                    setCourses((prev) => prev.filter((item) => item.id !== c.id))
-                    refreshDashboard()
-                    return `Course "${c.title}" has been deleted.`
-                  }
-                )
-              }
             />
           )}
 

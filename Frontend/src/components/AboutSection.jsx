@@ -19,13 +19,6 @@ function AboutSection() {
               Practical lab training in {SITE_BRAND.languages} with Government-recognized OKCL OS-CIT certification.
             </p>
           </div>
-          <button
-            type="button"
-            className="btn-link-arrow"
-            onClick={() => navigate('/about')}
-          >
-            Read Full About →
-          </button>
         </div>
 
         <div className="about-zigzag-list">
@@ -76,16 +69,16 @@ function AboutSection() {
                 <button
                   type="button"
                   className="btn-primary-blue"
-                  onClick={() => navigate('/registration')}
+                  onClick={() => navigate('/admission')}
                 >
                   Apply for Admission →
                 </button>
                 <button
                   type="button"
                   className="notif-popup-dismiss-btn"
-                  onClick={() => navigate('/about')}
+                  onClick={() => navigate('/contact')}
                 >
-                  Learn More
+                  Contact Us
                 </button>
               </div>
             </div>
