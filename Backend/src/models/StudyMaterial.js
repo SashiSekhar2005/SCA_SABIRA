@@ -84,6 +84,14 @@ function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+function normalizeCourseKey(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/\s*-\s*\d+\s*(months?|years?)\s*$/i, '')
+    .replace(/['"`\-\s]/g, '')
+    .trim()
+}
+
 function createMongoStudyMaterialStore() {
   return {
     async createMaterial(data) {
@@ -94,12 +102,14 @@ function createMongoStudyMaterialStore() {
     async listMaterials({ courseId, course, category } = {}) {
       const query = {}
       if (courseId) query.courseId = courseId
-      if (course && String(course).trim()) {
-        query.course = new RegExp(`^${escapeRegex(String(course).trim())}$`, 'i')
-      }
       if (category) query.category = category
       const list = await StudyMaterial.find(query).sort({ createdAt: -1 })
-      return list.map(sanitizeMaterial)
+      const mapped = list.map(sanitizeMaterial)
+      if (course && String(course).trim()) {
+        const targetKey = normalizeCourseKey(course)
+        return mapped.filter((item) => normalizeCourseKey(item.course) === targetKey)
+      }
+      return mapped
     },
 
     async findById(id) {

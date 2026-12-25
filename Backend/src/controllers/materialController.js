@@ -27,13 +27,16 @@ function listMaterials({ materialModel }) {
   }
 }
 
+const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i
+
 function uploadMaterial({ materialModel, cloudinaryService }) {
   return async (req, res, next) => {
     try {
       const { title, description, courseId, course, category } = req.validatedBody
 
-      const resolvedCourseTitle = course
-      const resolvedCourseId = courseId || null
+      const resolvedCourseTitle = (course && course.trim()) || courseId || 'General'
+      const resolvedCourseId =
+        courseId && OBJECT_ID_REGEX.test(courseId) ? courseId : null
 
       const uploaded = await cloudinaryService.uploadBuffer(req.file.buffer, {
         folder: 'sca/study-materials',
@@ -74,11 +77,12 @@ function updateMaterial({ materialModel, courseModel, cloudinaryService }) {
       }
 
       const { title, description, courseId, course, category } = req.validatedBody
-      let resolvedCourseTitle = course || existing.course
-      let resolvedCourseId = courseId
+      let resolvedCourseTitle = (course && course.trim()) || existing.course
+      let resolvedCourseId =
+        courseId && OBJECT_ID_REGEX.test(courseId) ? courseId : null
 
-      if (courseId && courseModel) {
-        const foundCourse = await courseModel.findById(courseId)
+      if (resolvedCourseId && courseModel) {
+        const foundCourse = await courseModel.findById(resolvedCourseId)
         if (!foundCourse) {
           return res.status(404).json({ error: 'Selected course not found' })
         }

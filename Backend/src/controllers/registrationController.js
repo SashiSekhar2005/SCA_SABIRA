@@ -129,6 +129,72 @@ function listRegistrations({ registrationModel }) {
   }
 }
 
+function buildStudentSyncFields(registration) {
+  return {
+    name: registration.fullName,
+    title: registration.title,
+    firstName: registration.firstName,
+    middleName: registration.middleName,
+    lastName: registration.lastName,
+    aadhaarName: registration.aadhaarName,
+    dob: registration.dob,
+    fatherName: registration.fatherName,
+    motherName: registration.motherName,
+    parentName: registration.fatherName,
+    gender: registration.gender,
+    at: registration.at,
+    po: registration.po,
+    ps: registration.ps,
+    dist: registration.dist,
+    pin: registration.pin,
+    phone: registration.mobile,
+    email: registration.email,
+    course: registration.course,
+    photoUrl: registration.photoUrl,
+    photoPublicId: registration.photoPublicId,
+    signatureUrl: registration.signatureUrl,
+    signaturePublicId: registration.signaturePublicId,
+    aadhaarUrl: registration.aadhaarUrl,
+    aadhaarPublicId: registration.aadhaarPublicId,
+    paymentMethod: registration.paymentMethod,
+    paymentAmount: registration.paymentAmount,
+    paymentStatus: registration.paymentStatus,
+    transactionId: registration.transactionId,
+    paymentReceiptNo: registration.paymentReceiptNo,
+    eraUserId: registration.eraUserId,
+    eraPassword: registration.eraPassword,
+    admitCardReady: registration.admitCardReady,
+    rollNumber: registration.rollNumber,
+    examDate: registration.examDate,
+    examCenter: registration.examCenter,
+    certificateReady: registration.certificateReady,
+    certificateNo: registration.certificateNo,
+    source: 'registration',
+    registrationNo: registration.registrationNo,
+  }
+}
+
+async function syncMissingApprovedRegistrations({ registrationModel, studentModel }) {
+  if (!registrationModel || !studentModel) return
+  const registrations = await registrationModel.listRegistrations()
+  for (const registration of registrations) {
+    if (registration.status !== 'Approved') continue
+    try {
+      const existing = await studentModel.findByRegistrationNo?.(registration.registrationNo)
+      if (!existing) {
+        await studentModel.createStudent({
+          ...buildStudentSyncFields(registration),
+          batch: 'Regular',
+          password: registration.mobile || registration.dob || '123456',
+          createdBy: 'registration-approval',
+        })
+      }
+    } catch (err) {
+      console.error('[Student Sync] Failed for', registration.registrationNo, err.message)
+    }
+  }
+}
+
 function updateRegistrationStatus({ registrationModel, studentModel, cloudinaryService, mailerService }) {
   return async (req, res, next) => {
     try {
@@ -181,64 +247,31 @@ function updateRegistrationStatus({ registrationModel, studentModel, cloudinaryS
 
       const registration = await registrationModel.updateRegistration(req.params.id, updates)
 
+      const customPassword =
+        typeof body.studentPassword === 'string' && body.studentPassword.trim()
+          ? body.studentPassword.trim()
+          : ''
+
       let syncedStudent = null
+      let portalPasswordForEmail = ''
       if (registration && registration.status === 'Approved' && studentModel) {
         try {
-          let existingStudent = await studentModel.findByRegistrationNo?.(registration.registrationNo)
-          if (!existingStudent && registration.email) {
-            existingStudent = await studentModel.findByEmail?.(registration.email)
-          }
-
-          const syncFields = {
-            name: registration.fullName,
-            title: registration.title,
-            firstName: registration.firstName,
-            middleName: registration.middleName,
-            lastName: registration.lastName,
-            aadhaarName: registration.aadhaarName,
-            dob: registration.dob,
-            fatherName: registration.fatherName,
-            motherName: registration.motherName,
-            parentName: registration.fatherName,
-            gender: registration.gender,
-            at: registration.at,
-            po: registration.po,
-            ps: registration.ps,
-            dist: registration.dist,
-            pin: registration.pin,
-            phone: registration.mobile,
-            email: registration.email,
-            course: registration.course,
-            photoUrl: registration.photoUrl,
-            photoPublicId: registration.photoPublicId,
-            signatureUrl: registration.signatureUrl,
-            signaturePublicId: registration.signaturePublicId,
-            aadhaarUrl: registration.aadhaarUrl,
-            aadhaarPublicId: registration.aadhaarPublicId,
-            paymentMethod: registration.paymentMethod,
-            paymentAmount: registration.paymentAmount,
-            paymentStatus: registration.paymentStatus,
-            transactionId: registration.transactionId,
-            paymentReceiptNo: registration.paymentReceiptNo,
-            eraUserId: registration.eraUserId,
-            eraPassword: registration.eraPassword,
-            admitCardReady: registration.admitCardReady,
-            rollNumber: registration.rollNumber,
-            examDate: registration.examDate,
-            examCenter: registration.examCenter,
-            certificateReady: registration.certificateReady,
-            certificateNo: registration.certificateNo,
-            source: 'registration',
-            registrationNo: registration.registrationNo,
-          }
+          const existingStudent = await studentModel.findByRegistrationNo?.(registration.registrationNo)
+          const syncFields = buildStudentSyncFields(registration)
 
           if (existingStudent) {
+            if (customPassword) {
+              syncFields.password = customPassword
+              portalPasswordForEmail = customPassword
+            }
             syncedStudent = await studentModel.updateStudent(existingStudent.id, syncFields)
           } else {
+            const assignedPassword = customPassword || registration.mobile || registration.dob || '123456'
+            portalPasswordForEmail = assignedPassword
             syncedStudent = await studentModel.createStudent({
               ...syncFields,
               batch: 'Regular',
-              password: registration.mobile || registration.dob || '123456',
+              password: assignedPassword,
               createdBy: req.user?.email || 'registration-approval',
             })
           }
@@ -249,6 +282,7 @@ function updateRegistrationStatus({ registrationModel, studentModel, cloudinaryS
 
       const shouldNotify =
         (updates.status && updates.status !== existing.status) ||
+        Boolean(portalPasswordForEmail) ||
         (updates.paymentStatus === 'Paid' && existing.paymentStatus !== 'Paid') ||
         (updates.eraUserId && updates.eraUserId !== existing.eraUserId) ||
         (updates.admitCardReady === true && !existing.admitCardReady) ||
@@ -262,7 +296,11 @@ function updateRegistrationStatus({ registrationModel, studentModel, cloudinaryS
         registration.email
       ) {
         const mailPromise = mailerService
-          .sendRegistrationStatusEmail({ registration })
+          .sendRegistrationStatusEmail({
+            registration,
+            student: syncedStudent,
+            studentPassword: portalPasswordForEmail,
+          })
           .catch((mailErr) => {
             console.error('[Mailer] Registration status email failed:', mailErr.message)
             return { sent: false, reason: mailErr.message }
@@ -325,4 +363,5 @@ module.exports = {
   updateRegistrationStatus,
   deleteRegistration,
   createRegistrationController,
+  syncMissingApprovedRegistrations,
 }

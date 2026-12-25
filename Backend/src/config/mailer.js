@@ -223,7 +223,7 @@ function createMailerService(smtpConfig) {
     return { sent: true, to: registration.email }
   }
 
-  async function sendRegistrationStatusEmail({ registration }) {
+  async function sendRegistrationStatusEmail({ registration, student = null, studentPassword = '' }) {
     if (!registration?.email) {
       return { sent: false, reason: 'No student email provided' }
     }
@@ -243,12 +243,17 @@ function createMailerService(smtpConfig) {
       `Course: ${registration.course}`,
       `Application Status: ${registration.status}`,
       `Payment Status: ${registration.paymentStatus} (₹${registration.paymentAmount || 0})`,
+      student?.studentId ? `Student Portal ID: ${student.studentId}` : null,
+      studentPassword ? `Student Portal Password: ${studentPassword}` : null,
       registration.eraUserId ? `Era User ID: ${registration.eraUserId}` : null,
       registration.eraPassword ? `Era Password: ${registration.eraPassword}` : null,
       registration.admitCardReady ? `Admit Card: Ready (Roll No: ${registration.rollNumber || 'Assigned'})` : null,
       registration.certificateReady ? `Certificate: Ready (${registration.certificateNo || 'Issued'})` : null,
       registration.remarks ? `Remarks: ${registration.remarks}` : null,
       '',
+      student?.studentId && studentPassword
+        ? `You can log in to the Student Portal using Student ID "${student.studentId}" and Password "${studentPassword}".`
+        : null,
       'Please visit Registration -> Check Status on our website to view and print your updated details.',
       '',
       'Regards,',
@@ -271,11 +276,14 @@ function createMailerService(smtpConfig) {
             <p style="margin: 4px 0;"><strong>Course:</strong> ${registration.course}</p>
             <p style="margin: 4px 0;"><strong>Application Status:</strong> <strong style="color: #166534;">${registration.status}</strong></p>
             <p style="margin: 4px 0;"><strong>Payment Status:</strong> ${registration.paymentStatus} (₹${registration.paymentAmount || 0})</p>
+            ${student?.studentId ? `<p style="margin: 8px 0 4px;"><strong>Student Portal ID:</strong> <span style="color: #1d4ed8; font-weight: bold;">${student.studentId}</span></p>` : ''}
+            ${studentPassword ? `<p style="margin: 4px 0;"><strong>Student Portal Password:</strong> <span style="color: #0f214d; font-weight: bold;">${studentPassword}</span></p>` : ''}
             ${registration.eraUserId ? `<p style="margin: 4px 0;"><strong>Era User ID:</strong> ${registration.eraUserId} ${registration.eraPassword ? `(Password: ${registration.eraPassword})` : ''}</p>` : ''}
             ${registration.admitCardReady ? `<p style="margin: 4px 0;"><strong>Admit Card:</strong> Ready to Print (Roll No: ${registration.rollNumber || 'Assigned'})</p>` : ''}
             ${registration.certificateReady ? `<p style="margin: 4px 0;"><strong>Certificate:</strong> Ready (${registration.certificateNo || 'Issued'})</p>` : ''}
             ${registration.remarks ? `<p style="margin: 6px 0 0;"><strong>Remarks:</strong> ${registration.remarks}</p>` : ''}
           </div>
+          ${student?.studentId && studentPassword ? `<p style="font-size: 13px; color: #0f214d; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 12px;"><strong>Student Portal Login:</strong> Use your Student ID (<strong>${student.studentId}</strong>) and Password (<strong>${studentPassword}</strong>) to sign in to the Student Portal.</p>` : ''}
           <p style="font-size: 13px; color: #475569;">
             Visit <strong>Registration → Check Status</strong> on our website using your Registration Number and Mobile/DOB to print your Receipt, Admit Card, or view your Certificate.
           </p>

@@ -20,7 +20,6 @@ const studentSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       sparse: true,
-      unique: true,
     },
     phone: {
       type: String,
@@ -194,17 +193,7 @@ function createMongoStudentStore() {
         throw err
       }
 
-      if (email) {
-        const normalizedEmail = email.trim().toLowerCase()
-        const existingByEmail = await Student.findOne({ email: normalizedEmail })
-        if (existingByEmail) {
-          const err = new Error(`Email ${normalizedEmail} is already registered to a student`)
-          err.statusCode = 409
-          throw err
-        }
-      }
-
-      const created = await Student.create({
+      const studentPayload = {
         ...extra,
         studentId: assignedId,
         name: name.trim(),
@@ -222,7 +211,19 @@ function createMongoStudentStore() {
         source: extra.source === 'registration' ? 'registration' : 'admin',
         registrationNo: extra.registrationNo ? String(extra.registrationNo).trim() : '',
         paymentReceiptNo: extra.paymentReceiptNo || `RCPT-${assignedId.replace('SCA-', '')}`,
-      })
+      }
+
+      let created
+      try {
+        created = await Student.create(studentPayload)
+      } catch (err) {
+        if (err?.code === 11000 && err?.keyPattern?.email) {
+          await Student.collection.dropIndex('email_1').catch(() => {})
+          created = await Student.create(studentPayload)
+        } else {
+          throw err
+        }
+      }
 
       return sanitizeStudent(created)
     },
@@ -254,22 +255,20 @@ function createMongoStudentStore() {
         return null
       }
       const trimmed = identifier.trim()
-      const student = await Student.findOne({
+      const candidates = await Student.find({
         $or: [
           { studentId: trimmed.toUpperCase() },
           { email: trimmed.toLowerCase() },
         ],
       })
 
-      if (!student || !student.isActive) {
-        return null
+      for (const student of candidates) {
+        if (student.isActive && verifyPassword(password, student.passwordHash)) {
+          return sanitizeStudent(student)
+        }
       }
 
-      if (!verifyPassword(password, student.passwordHash)) {
-        return null
-      }
-
-      return sanitizeStudent(student)
+      return null
     },
 
     async updateStatus(id, isActive) {
@@ -286,16 +285,7 @@ function createMongoStudentStore() {
       if (!student) return null
 
       if (email !== undefined) {
-        const normalized = email ? email.trim().toLowerCase() : undefined
-        if (normalized && normalized !== student.email) {
-          const dup = await Student.findOne({ email: normalized, _id: { $ne: id } })
-          if (dup) {
-            const err = new Error(`Email ${normalized} is already registered to a student`)
-            err.statusCode = 409
-            throw err
-          }
-        }
-        student.email = normalized
+        student.email = email ? email.trim().toLowerCase() : undefined
       }
       if (name !== undefined) student.name = name.trim()
       if (phone !== undefined) student.phone = phone.trim()
@@ -315,7 +305,7 @@ function createMongoStudentStore() {
         'aadhaarUrl', 'aadhaarPublicId', 'paymentMethod', 'paymentAmount',
         'transactionId', 'paymentStatus', 'paymentReceiptNo', 'eraUserId',
         'eraPassword', 'admitCardReady', 'rollNumber', 'examDate', 'examCenter',
-        'certificateReady', 'certificateNo',
+        'certificateReady', 'certificateNo', 'source', 'registrationNo',
       ]
       for (const field of extraFields) {
         if (extra[field] !== undefined) {
@@ -323,7 +313,16 @@ function createMongoStudentStore() {
         }
       }
 
-      await student.save()
+      try {
+        await student.save()
+      } catch (err) {
+        if (err?.code === 11000 && err?.keyPattern?.email) {
+          await Student.collection.dropIndex('email_1').catch(() => {})
+          await student.save()
+        } else {
+          throw err
+        }
+      }
       return sanitizeStudent(student)
     },
 

@@ -1,4 +1,5 @@
 const { paginateArray } = require('../utils/pagination')
+const { syncMissingApprovedRegistrations } = require('./registrationController')
 
 async function uploadStudentFiles(files = {}, cloudinaryService) {
   const uploaded = {}
@@ -85,9 +86,10 @@ function createStudent({ studentModel, mailerService, cloudinaryService }) {
   }
 }
 
-function listStudents({ studentModel }) {
+function listStudents({ studentModel, registrationModel }) {
   return async (req, res, next) => {
     try {
+      await syncMissingApprovedRegistrations({ registrationModel, studentModel })
       const allStudents = await studentModel.listStudents()
       const { items: students, pagination } = paginateArray(allStudents, req.query)
       return res.status(200).json({ students, pagination })
