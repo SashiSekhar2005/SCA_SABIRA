@@ -129,7 +129,7 @@ function listRegistrations({ registrationModel }) {
   }
 }
 
-function updateRegistrationStatus({ registrationModel, cloudinaryService, mailerService }) {
+function updateRegistrationStatus({ registrationModel, studentModel, cloudinaryService, mailerService }) {
   return async (req, res, next) => {
     try {
       const existing = await registrationModel.findById(req.params.id)
@@ -181,6 +181,72 @@ function updateRegistrationStatus({ registrationModel, cloudinaryService, mailer
 
       const registration = await registrationModel.updateRegistration(req.params.id, updates)
 
+      let syncedStudent = null
+      if (registration && registration.status === 'Approved' && studentModel) {
+        try {
+          let existingStudent = await studentModel.findByRegistrationNo?.(registration.registrationNo)
+          if (!existingStudent && registration.email) {
+            existingStudent = await studentModel.findByEmail?.(registration.email)
+          }
+
+          const syncFields = {
+            name: registration.fullName,
+            title: registration.title,
+            firstName: registration.firstName,
+            middleName: registration.middleName,
+            lastName: registration.lastName,
+            aadhaarName: registration.aadhaarName,
+            dob: registration.dob,
+            fatherName: registration.fatherName,
+            motherName: registration.motherName,
+            parentName: registration.fatherName,
+            gender: registration.gender,
+            at: registration.at,
+            po: registration.po,
+            ps: registration.ps,
+            dist: registration.dist,
+            pin: registration.pin,
+            phone: registration.mobile,
+            email: registration.email,
+            course: registration.course,
+            photoUrl: registration.photoUrl,
+            photoPublicId: registration.photoPublicId,
+            signatureUrl: registration.signatureUrl,
+            signaturePublicId: registration.signaturePublicId,
+            aadhaarUrl: registration.aadhaarUrl,
+            aadhaarPublicId: registration.aadhaarPublicId,
+            paymentMethod: registration.paymentMethod,
+            paymentAmount: registration.paymentAmount,
+            paymentStatus: registration.paymentStatus,
+            transactionId: registration.transactionId,
+            paymentReceiptNo: registration.paymentReceiptNo,
+            eraUserId: registration.eraUserId,
+            eraPassword: registration.eraPassword,
+            admitCardReady: registration.admitCardReady,
+            rollNumber: registration.rollNumber,
+            examDate: registration.examDate,
+            examCenter: registration.examCenter,
+            certificateReady: registration.certificateReady,
+            certificateNo: registration.certificateNo,
+            source: 'registration',
+            registrationNo: registration.registrationNo,
+          }
+
+          if (existingStudent) {
+            syncedStudent = await studentModel.updateStudent(existingStudent.id, syncFields)
+          } else {
+            syncedStudent = await studentModel.createStudent({
+              ...syncFields,
+              batch: 'Regular',
+              password: registration.mobile || registration.dob || '123456',
+              createdBy: req.user?.email || 'registration-approval',
+            })
+          }
+        } catch (syncErr) {
+          console.error('[Registration Approval] Student sync skipped:', syncErr.message)
+        }
+      }
+
       const shouldNotify =
         (updates.status && updates.status !== existing.status) ||
         (updates.paymentStatus === 'Paid' && existing.paymentStatus !== 'Paid') ||
@@ -207,6 +273,7 @@ function updateRegistrationStatus({ registrationModel, cloudinaryService, mailer
       return res.status(200).json({
         message: 'Registration updated successfully',
         registration,
+        student: syncedStudent,
         emailNotification,
       })
     } catch (error) {

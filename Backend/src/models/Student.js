@@ -102,6 +102,8 @@ const studentSchema = new mongoose.Schema(
     examCenter: { type: String, trim: true, default: 'Smart Computer Academy, Sabira' },
     certificateReady: { type: Boolean, default: false },
     certificateNo: { type: String, trim: true, default: '' },
+    source: { type: String, enum: ['admin', 'registration'], default: 'admin' },
+    registrationNo: { type: String, trim: true, default: '' },
   },
   {
     timestamps: true,
@@ -143,6 +145,8 @@ function sanitizeStudent(doc) {
     photoPublicId: doc.photoPublicId || '',
     signatureUrl: doc.signatureUrl || '',
     signaturePublicId: doc.signaturePublicId || '',
+    source: doc.source === 'registration' ? 'registration' : 'admin',
+    registrationNo: doc.registrationNo || '',
     aadhaarUrl: doc.aadhaarUrl || '',
     aadhaarPublicId: doc.aadhaarPublicId || '',
     paymentMethod: doc.paymentMethod || 'Pay at Academy / Cash',
@@ -215,6 +219,8 @@ function createMongoStudentStore() {
         isActive: true,
         tokenVersion: 1,
         createdBy: createdBy || 'admin',
+        source: extra.source === 'registration' ? 'registration' : 'admin',
+        registrationNo: extra.registrationNo ? String(extra.registrationNo).trim() : '',
         paymentReceiptNo: extra.paymentReceiptNo || `RCPT-${assignedId.replace('SCA-', '')}`,
       })
 
@@ -228,6 +234,18 @@ function createMongoStudentStore() {
 
     async findById(id) {
       const doc = await Student.findById(id)
+      return doc ? sanitizeStudent(doc) : null
+    },
+
+    async findByRegistrationNo(registrationNo) {
+      if (!registrationNo) return null
+      const doc = await Student.findOne({ registrationNo: String(registrationNo).trim() })
+      return doc ? sanitizeStudent(doc) : null
+    },
+
+    async findByEmail(email) {
+      if (!email) return null
+      const doc = await Student.findOne({ email: String(email).trim().toLowerCase() })
       return doc ? sanitizeStudent(doc) : null
     },
 

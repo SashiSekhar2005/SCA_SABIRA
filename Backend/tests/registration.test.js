@@ -107,6 +107,32 @@ function startRegistrationTestServer() {
     },
   }
 
+  const students = []
+  const studentModel = {
+    async findByRegistrationNo(registrationNo) {
+      return students.find((s) => s.registrationNo === registrationNo) || null
+    },
+    async findByEmail(email) {
+      return students.find((s) => s.email === email) || null
+    },
+    async createStudent(data) {
+      const item = {
+        id: `stu-${students.length + 1}`,
+        studentId: `SCA-2026-000${students.length + 1}`,
+        ...data,
+        source: data.source === 'registration' ? 'registration' : 'admin',
+      }
+      students.push(item)
+      return item
+    },
+    async updateStudent(id, updates) {
+      const idx = students.findIndex((s) => s.id === id)
+      if (idx === -1) return null
+      students[idx] = { ...students[idx], ...updates }
+      return students[idx]
+    },
+  }
+
   const { app } = createApp({
     adminEmail: 'admin@smart.test',
     adminPassword: 'AdminPassword@123',
@@ -114,6 +140,7 @@ function startRegistrationTestServer() {
     dbName: 'SCA',
     adminModel,
     registrationModel,
+    studentModel,
     cloudinaryService,
     mailerService,
   })

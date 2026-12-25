@@ -94,6 +94,7 @@ function createApp(overrides = {}) {
   })
   const registrationController = createRegistrationController({
     registrationModel,
+    studentModel,
     cloudinaryService,
     mailerService,
   })
