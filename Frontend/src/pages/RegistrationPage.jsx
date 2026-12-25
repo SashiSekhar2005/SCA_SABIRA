@@ -4,22 +4,16 @@ import { SITE_BRAND } from '../data/siteData'
 import { api } from '../services/api'
 
 const COURSE_OPTIONS = [
-  'OSCIT - 3 Months',
-  'OSCIT A - 6 Months',
-  'OSCIT A+ - 1 Year',
-  'DCA - 3 Months',
-  'PGDCA - 1 Year',
-  'CCC - 3 Months',
-  'O LEVEL - 1 Year',
-  'SUMMER COURSE - 1 Month',
-  'SUMMER COURSE - 2 Months',
-  'SUMMER COURSE - 3 Months',
+  'OS-CIT - 3 Months',
+  "OS-CIT 'A' - 6 Months",
+  "OS-CIT 'A+' - 12 Months",
+  'PGDCA - 12 Months',
 ]
 
 const PAYMENT_OPTIONS = [
   'Pay at Academy / Cash',
   'UPI / QR Code',
-  'Bank Transfer / Online',
+  
 ]
 
 function RegistrationPage() {
@@ -220,7 +214,7 @@ function RegistrationPage() {
           <span className="modal-badge">Smart Computer Academy</span>
           <h1>Student Admission &amp; Registration</h1>
           <p>
-            Apply online for OSCIT, DCA, PGDCA, CCC, O Level &amp; Summer Courses or check your registration status.
+            Apply online for OS-CIT, OS-CIT &apos;A&apos;, OS-CIT &apos;A+&apos; &amp; PGDCA or check your registration status.
           </p>
           <div className="reg-mode-tabs">
             <button

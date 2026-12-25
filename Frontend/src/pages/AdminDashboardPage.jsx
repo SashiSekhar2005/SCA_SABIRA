@@ -400,10 +400,11 @@ function AdminDashboardPage({ onAuthChange }) {
       async () => {
         const fd = new FormData()
         fd.append('title', matTitle)
-        if (courses.length > 0 && matCourseId) {
+        const selectedCourse = courses.find((c) => c.id === matCourseId)
+        const resolvedCourseName = selectedCourse?.title || matCourseFallback || 'OS-CIT'
+        fd.append('course', resolvedCourseName)
+        if (matCourseId && /^[a-f\d]{24}$/i.test(matCourseId)) {
           fd.append('courseId', matCourseId)
-        } else {
-          fd.append('course', matCourseFallback)
         }
         fd.append('category', matCategory)
         fd.append('description', matDesc)
@@ -821,18 +822,37 @@ function AdminDashboardPage({ onAuthChange }) {
   )
 
   return (
-    <div className={`dash-shell ${sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}>
+    <div className="flex min-h-screen bg-[#f4f7fb] text-[#0f214d] font-['Inter',system-ui,sans-serif]">
       {busyOverlayElement}
-      <aside className={`dash-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
-        <div className="dash-sidebar-header">
-          <img src={logoImg} alt="Smart Logo" className="dash-sidebar-logo" />
-          <div>
-            <strong>Smart</strong>
-            <span>Admin Console</span>
+
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-[#091534]/50 backdrop-blur-[2px] lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-[250px] flex-col justify-between bg-[#0B1F3A] text-white shadow-xl transition-all duration-300 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } ${sidebarCollapsed ? 'lg:-ml-[250px]' : ''}`}
+      >
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+          <div className="flex items-center gap-3">
+            <img
+              src={logoImg}
+              alt="Smart Logo"
+              className="h-9 w-9 rounded-full bg-white p-0.5 object-contain"
+            />
+            <div className="leading-tight">
+              <strong className="block text-sm font-extrabold text-white">Smart</strong>
+              <span className="block text-[11px] font-semibold text-amber-300">Admin Console</span>
+            </div>
           </div>
           <button
             type="button"
-            className="dash-sidebar-close"
+            className="rounded-lg p-1 text-xl leading-none text-slate-300 hover:bg-white/10 lg:hidden"
             aria-label="Close sidebar"
             onClick={() => setSidebarOpen(false)}
           >
@@ -840,45 +860,73 @@ function AdminDashboardPage({ onAuthChange }) {
           </button>
         </div>
 
-        <nav className="dash-sidebar-nav" aria-label="Admin dashboard navigation">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`dash-nav-btn ${activeTab === item.id ? 'is-active' : ''}`}
-              onClick={() => selectTab(item.id)}
-            >
-              <span className="dash-nav-label">
-                <AdminSidebarIcon id={item.id} />
-                <span>{item.label}</span>
-              </span>
-              {item.count !== null && <span className="dash-nav-count">{item.count}</span>}
-            </button>
-          ))}
+        <nav
+          className="flex-1 space-y-1 overflow-y-auto px-3 py-4"
+          aria-label="Admin dashboard navigation"
+        >
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectTab(item.id)}
+                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-[#1d4ed8] font-bold text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <AdminSidebarIcon id={item.id} />
+                  <span>{item.label}</span>
+                </span>
+                {item.count !== null && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-white/10 text-slate-200'
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </nav>
 
-        <div className="dash-sidebar-footer">
-          <div className="dash-user-mini">
-            <strong>{admin.name || 'Academy Admin'}</strong>
-            <span>{admin.email}</span>
+        <div className="border-t border-white/10 p-4">
+          <div className="mb-3 truncate">
+            <strong className="block truncate text-xs font-extrabold text-white">
+              {admin.name || 'Academy Admin'}
+            </strong>
+            <span className="block truncate text-[11px] text-slate-300">{admin.email}</span>
           </div>
-          <div className="dash-sidebar-actions">
-            <button type="button" className="dash-side-btn-ghost" onClick={() => navigate('/')}>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="rounded-lg border border-white/20 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-white/15"
+            >
               View Website
             </button>
-            <button type="button" className="dash-side-btn-danger" onClick={handleLogout}>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-lg border border-rose-400/35 bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-bold text-rose-200 transition-colors hover:bg-rose-500/25"
+            >
               Logout
             </button>
           </div>
         </div>
       </aside>
 
-      <div className="dash-main">
-        <div className="dash-topbar">
-          <div className="dash-topbar-left">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
             <button
               type="button"
-              className="dash-mobile-toggle"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-base text-[#0f214d] hover:bg-slate-100 lg:hidden"
               aria-label="Open menu"
               onClick={() => setSidebarOpen(true)}
             >
@@ -886,7 +934,7 @@ function AdminDashboardPage({ onAuthChange }) {
             </button>
             <button
               type="button"
-              className="dash-desktop-toggle"
+              className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-base text-[#0f214d] hover:bg-slate-100 lg:inline-flex"
               aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
               title={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
               onClick={() => setSidebarCollapsed((prev) => !prev)}
@@ -894,32 +942,58 @@ function AdminDashboardPage({ onAuthChange }) {
               ☰
             </button>
             <div>
-              <h1>{currentNav.label}</h1>
-              <p>Smart Computer Academy &amp; Creative Studio</p>
+              <h1 className="text-lg leading-tight font-extrabold text-[#0f214d] sm:text-xl">
+                {currentNav.label}
+              </h1>
+              <p className="text-xs text-slate-500">Smart Computer Academy &amp; Creative Studio</p>
             </div>
           </div>
 
-          <div className="dash-topbar-right">
-            <span className="dash-status-pill">DB: {healthInfo?.database || 'SCA'}</span>
-            <span className={`dash-status-pill ${healthInfo?.cloudinaryConfigured ? 'is-ok' : 'is-warn'}`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-600">
+              DB: {healthInfo?.database || 'SCA'}
+            </span>
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                healthInfo?.cloudinaryConfigured
+                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                  : 'border border-amber-200 bg-amber-50 text-amber-700'
+              }`}
+            >
               Cloudinary: {healthInfo?.cloudinaryConfigured ? 'Ready' : 'Setup Needed'}
             </span>
           </div>
-        </div>
+        </header>
 
-        <div className="dash-content">
+        <main className="flex-1 p-4 sm:p-6">
           {error && (
-            <div className="portal-alert-error portal-alert-flex" role="alert">
+            <div
+              className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700"
+              role="alert"
+            >
               <span>{error}</span>
-              <button type="button" className="alert-dismiss-btn" aria-label="Dismiss alert" onClick={() => setError('')}>
+              <button
+                type="button"
+                className="text-base leading-none text-rose-500 hover:text-rose-800"
+                aria-label="Dismiss alert"
+                onClick={() => setError('')}
+              >
                 ×
               </button>
             </div>
           )}
           {statusMsg && (
-            <div className="portal-alert-success portal-alert-flex" role="status">
+            <div
+              className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700"
+              role="status"
+            >
               <span>✓ {statusMsg}</span>
-              <button type="button" className="alert-dismiss-btn" aria-label="Dismiss message" onClick={() => setStatusMsg('')}>
+              <button
+                type="button"
+                className="text-base leading-none text-emerald-600 hover:text-emerald-900"
+                aria-label="Dismiss message"
+                onClick={() => setStatusMsg('')}
+              >
                 ×
               </button>
             </div>
@@ -1247,7 +1321,24 @@ function AdminDashboardPage({ onAuthChange }) {
                     setRegistrations((prev) =>
                       prev.map((item) => (item.id === r.id ? res.registration : item))
                     )
-                    return `Registration ${r.registrationNo} updated.`
+                    if (res.student) {
+                      setStudents((prev) => {
+                        const exists = prev.some((s) => s.id === res.student.id)
+                        return exists
+                          ? prev.map((s) => (s.id === res.student.id ? res.student : s))
+                          : [res.student, ...prev]
+                      })
+                    }
+                    refreshDashboard()
+                    const studentNote = res.student?.studentId
+                      ? ` Student ID ${res.student.studentId} synced to Students.`
+                      : ''
+                    const mailNote = res.emailNotification?.sent
+                      ? ' Approval & login email sent.'
+                      : res.emailNotification?.queued
+                        ? ' Email is being sent in background.'
+                        : ''
+                    return `Registration ${r.registrationNo} updated.${studentNote}${mailNote}`
                   }
                 )
               }
@@ -1297,7 +1388,7 @@ function AdminDashboardPage({ onAuthChange }) {
               }
             />
           )}
-        </div>
+        </main>
       </div>
     </div>
   )

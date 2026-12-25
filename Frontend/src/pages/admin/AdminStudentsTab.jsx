@@ -3,16 +3,10 @@ import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../compon
 import PasswordInput from '../../components/PasswordInput'
 
 const STANDARD_COURSES = [
-  'OSCIT - 3 Months',
-  'OSCIT A - 6 Months',
-  'OSCIT A+ - 1 Year',
-  'DCA - 3 Months',
-  'PGDCA - 1 Year',
-  'CCC - 3 Months',
-  'O LEVEL - 1 Year',
-  'SUMMER COURSE - 1 Month',
-  'SUMMER COURSE - 2 Months',
-  'SUMMER COURSE - 3 Months',
+  'OS-CIT - 3 Months',
+  "OS-CIT 'A' - 6 Months",
+  "OS-CIT 'A+' - 12 Months",
+  'PGDCA - 12 Months',
 ]
 
 const PAYMENT_OPTIONS = [
@@ -221,33 +215,47 @@ function AdminStudentsTab({
   }
 
   return (
-    <div className="dash-fullpage-section">
-      <div className="dash-section-toolbar">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           type="search"
-          className="crud-search-input"
+          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-[#0f214d] shadow-2xs outline-none placeholder:text-slate-400 focus:border-[#1d4ed8] sm:max-w-sm"
           placeholder="Search ID, name, course..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
-        <div className="dash-toolbar-right-group">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
           {!formOpen && <ViewToggleButtons viewMode={viewMode} setViewMode={setViewMode} />}
-          <button
-            type="button"
-            className="btn-add-plus"
-            onClick={() => {
-              if (formOpen) resetForm()
-              else {
+          {formOpen ? (
+            <button
+              type="button"
+              aria-label="Close student form"
+              title="Close"
+              onClick={resetForm}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-white text-base font-extrabold text-rose-600 shadow-xs transition-all duration-200 hover:rotate-90 hover:border-rose-500 hover:bg-rose-600 hover:text-white"
+            >
+              ✕
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
                 setEditingStudent(null)
                 setForm(createInitialForm(allCourseOptions[0]))
                 setPreviewMode(false)
                 setFormOpen(true)
-              }
-            }}
-          >
-            <span aria-hidden="true">{formOpen ? '←' : '+'}</span>
-            <span>{formOpen ? 'Back to Students' : 'Add Student'}</span>
-          </button>
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0B4EA2] to-[#1d4ed8] px-4 py-2 text-xs font-extrabold text-white shadow-md shadow-blue-900/15 transition-all hover:-translate-y-0.5 hover:shadow-lg sm:text-sm"
+            >
+              <span
+                className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-xs font-black text-white"
+                aria-hidden="true"
+              >
+                +
+              </span>
+              <span>Add Student</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -544,111 +552,192 @@ function AdminStudentsTab({
           </form>
         )
       ) : (
-        <div className="portal-list-panel">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_20px_rgba(15,33,77,0.05)] sm:p-6">
           {filteredStudents.length === 0 ? (
-            <p className="portal-empty">No students registered yet. Click &quot;+ Add Student&quot; to create an ID.</p>
+            <p className="py-8 text-center text-sm font-medium text-slate-500">
+              No students registered yet. Click &quot;+ Add Student&quot; to create an ID.
+            </p>
           ) : viewMode === 'grid' ? (
-            <div className="dash-fullpage-grid">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {pagedStudents.map((s) => (
-                <article key={s.id} className="dash-item-card">
-                  {s.photoUrl && <img src={s.photoUrl} alt={s.name} className="dash-item-cover" />}
-                  <div className="dash-item-body">
-                    <div className="notif-card-badges">
-                      <span className="modal-badge">{s.studentId}</span>
-                      <span className={`status-chip ${s.isActive ? 'is-active' : 'is-inactive'}`}>
+                <article
+                  key={s.id}
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/50 transition-shadow hover:shadow-md"
+                >
+                  {s.photoUrl && (
+                    <img src={s.photoUrl} alt={s.name} className="h-44 w-full object-cover" />
+                  )}
+                  <div className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="inline-block rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#1d4ed8]">
+                        {s.studentId}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          s.source === 'registration'
+                            ? 'border border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border border-blue-200 bg-blue-50 text-[#1d4ed8]'
+                        }`}
+                      >
+                        {s.source === 'registration'
+                          ? `From Registration${s.registrationNo ? ` (${s.registrationNo})` : ''}`
+                          : 'Added by Admin'}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                          s.isActive
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-rose-50 text-rose-600'
+                        }`}
+                      >
                         {s.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <h4>{s.name}</h4>
-                    <p>{s.course} · {s.batch}</p>
-                    <p>{s.phone || s.email || '—'}</p>
-                    <div className="admin-actions-row">
-                      <button type="button" className="btn-action-edit" onClick={() => openEdit(s)}>Edit</button>
-                      <button type="button" className="btn-action-view" onClick={() => onToggleStudentStatus(s)}>
+                    <h4 className="mt-2.5 text-base font-extrabold text-[#0f214d]">{s.name}</h4>
+                    <p className="mt-0.5 text-xs font-bold text-[#1d4ed8]">
+                      {s.course} · {s.batch}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">{s.phone || s.email || '—'}</p>
+                    {s.parentName && (
+                      <p className="mt-0.5 text-[11px] text-slate-500">
+                        Parent: {s.parentName}
+                        {s.parentPhone ? ` (${s.parentPhone})` : ''}
+                      </p>
+                    )}
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(s)}
+                        className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-[#1d4ed8] transition-colors hover:bg-blue-100"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleStudentStatus(s)}
+                        className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-200"
+                      >
                         {s.isActive ? 'Deactivate' : 'Activate'}
                       </button>
-                      <button type="button" className="btn-action-delete" onClick={() => onDeleteStudent(s)}>Delete</button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteStudent(s)}
+                        className="rounded-lg bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 </article>
               ))}
             </div>
           ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-data-table">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr>
-                    <th>Sl. No</th>
-                    <th>Student ID</th>
-                    <th>Student</th>
-                    <th>Course</th>
-                    <th>Contact</th>
-                    <th>Parent / Guardian</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-extrabold tracking-wider text-slate-500 uppercase">
+                    <th className="px-2 py-2.5 whitespace-nowrap">#</th>
+                    <th className="px-2 py-2.5 whitespace-nowrap">Student ID</th>
+                    <th className="px-2 py-2.5 whitespace-nowrap">Student</th>
+                    <th className="px-2 py-2.5 whitespace-nowrap">Course</th>
+                    <th className="px-2 py-2.5 whitespace-nowrap">Contact</th>
+                    <th className="px-2 py-2.5 whitespace-nowrap">Source</th>
+                    <th className="px-2 py-2.5 whitespace-nowrap">Status</th>
+                    <th className="px-2 py-2.5 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100 text-xs">
                   {pagedStudents.map((s, idx) => (
-                    <tr key={s.id}>
-                      <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
-                      <td className="nowrap-cell"><strong>{s.studentId}</strong></td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          {s.photoUrl && (
+                    <tr key={s.id} className="transition-colors hover:bg-slate-50/70">
+                      <td className="px-2 py-3 font-bold whitespace-nowrap text-[#0f214d]">
+                        {(page - 1) * pageSize + idx + 1}
+                      </td>
+                      <td className="px-2 py-3 font-extrabold whitespace-nowrap text-[#0f214d]">
+                        {s.studentId}
+                      </td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-center gap-2">
+                          {s.photoUrl ? (
                             <img
                               src={s.photoUrl}
                               alt={s.name}
-                              style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
+                              className="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover"
                             />
+                          ) : (
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-extrabold text-[#1d4ed8]">
+                              {(s.name || 'S').charAt(0).toUpperCase()}
+                            </div>
                           )}
-                          <div>
-                            <strong>{s.name}</strong>
-                            <div className="table-subtext">{s.batch}</div>
+                          <div className="min-w-0">
+                            <strong className="block text-xs font-extrabold whitespace-nowrap text-[#0f214d]">
+                              {s.name}
+                            </strong>
+                            <span className="block text-[11px] whitespace-nowrap text-slate-500">
+                              {s.batch}
+                            </span>
                           </div>
                         </div>
                       </td>
-                      <td>{s.course}</td>
-                      <td>
-                        {s.phone && <div>{s.phone}</div>}
-                        {s.email && <div className="table-subtext">{s.email}</div>}
-                        {!s.phone && !s.email && '—'}
+                      <td className="px-2 py-3 font-medium whitespace-nowrap text-slate-700">
+                        {s.course}
                       </td>
-                      <td>
-                        {s.parentName || s.parentPhone ? (
-                          <div>
-                            <strong>{s.parentName || '—'}</strong>
-                            {s.parentPhone && <div className="table-subtext">{s.parentPhone}</div>}
+                      <td className="px-2 py-3 text-[11px] text-slate-700">
+                        {s.phone && <div className="font-semibold text-[#0f214d]">{s.phone}</div>}
+                        {s.email && <div className="max-w-[160px] truncate text-slate-500">{s.email}</div>}
+                        {s.parentName && (
+                          <div className="text-[10px] text-slate-400">
+                            Parent: {s.parentName}
                           </div>
-                        ) : (
-                          '—'
+                        )}
+                        {!s.phone && !s.email && !s.parentName && '—'}
+                      </td>
+                      <td className="px-2 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            s.source === 'registration'
+                              ? 'border border-amber-200 bg-amber-50 text-amber-800'
+                              : 'border border-blue-200 bg-blue-50 text-[#1d4ed8]'
+                          }`}
+                        >
+                          {s.source === 'registration' ? 'From Registration' : 'Added by Admin'}
+                        </span>
+                        {s.source === 'registration' && s.registrationNo && (
+                          <div className="mt-0.5 text-[10px] text-slate-500">
+                            {s.registrationNo}
+                          </div>
                         )}
                       </td>
-                      <td>
-                        <span className={`status-chip ${s.isActive ? 'is-active' : 'is-inactive'}`}>
+                      <td className="px-2 py-3 whitespace-nowrap">
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                            s.isActive
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-rose-50 text-rose-600'
+                          }`}
+                        >
                           {s.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td>
-                        <div className="admin-actions-row">
+                      <td className="px-2 py-3 whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
-                            className="btn-action-edit"
                             onClick={() => openEdit(s)}
+                            className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-bold text-[#1d4ed8] transition-colors hover:bg-blue-100"
                           >
                             Edit
                           </button>
                           <button
                             type="button"
-                            className="btn-action-view"
                             onClick={() => onToggleStudentStatus(s)}
+                            className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-slate-200"
                           >
                             {s.isActive ? 'Deactivate' : 'Activate'}
                           </button>
                           <button
                             type="button"
-                            className="btn-action-delete"
                             onClick={() => onDeleteStudent(s)}
+                            className="rounded-md bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
                           >
                             Delete
                           </button>

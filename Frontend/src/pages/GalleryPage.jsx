@@ -82,9 +82,7 @@ function GalleryPage() {
                 <p className="mt-4 text-sm font-extrabold text-[#0B1F3A]">
                   Loading Gallery Photos...
                 </p>
-                <p className="mt-1 text-xs font-medium text-slate-500" lang="or">
-                  ସର୍ଭରରୁ ଫଟୋ ଅଣାଯାଉଛି, ଦୟାକରି ଅପେକ୍ଷା କରନ୍ତୁ...
-                </p>
+                
               </div>
 
               {/* Square Skeleton Tiles */}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PaginationBar, usePaginatedView, ViewToggleButtons } from '../../components/AdminListControls'
+import PasswordInput from '../../components/PasswordInput'
 
 function AdminRegistrationsTab({
   searchTerm,
@@ -22,6 +23,7 @@ function AdminRegistrationsTab({
   const [certificateReady, setCertificateReady] = useState(false)
   const [certificateNo, setCertificateNo] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [studentPassword, setStudentPassword] = useState('')
   const [certFile, setCertFile] = useState(null)
 
   const {
@@ -49,6 +51,7 @@ function AdminRegistrationsTab({
     setCertificateReady(Boolean(r.certificateReady))
     setCertificateNo(r.certificateNo || '')
     setRemarks(r.remarks || '')
+    setStudentPassword('')
     setCertFile(null)
   }
 
@@ -69,18 +72,27 @@ function AdminRegistrationsTab({
     fd.append('certificateReady', String(certificateReady))
     fd.append('certificateNo', certificateNo)
     fd.append('remarks', remarks)
+    if (studentPassword.trim()) fd.append('studentPassword', studentPassword.trim())
     if (certFile) fd.append('file', certFile)
 
     await onUpdateRegistration(selectedReg, fd)
     setSelectedReg(null)
   }
 
+  const statusPillClass = (val) =>
+    val === 'Approved'
+      ? 'bg-emerald-50 text-emerald-700'
+      : val === 'Rejected'
+        ? 'bg-rose-50 text-rose-600'
+        : 'bg-amber-50 text-amber-700'
+
   return (
-    <div className="dash-fullpage-section">
-      <div className="dash-section-toolbar">
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           type="search"
-          className="crud-search-input"
+          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-[#0f214d] shadow-2xs outline-none placeholder:text-slate-400 focus:border-[#1d4ed8] sm:max-w-sm"
           placeholder="Search registrations by Reg No, name, mobile, or course..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -89,148 +101,344 @@ function AdminRegistrationsTab({
       </div>
 
       {selectedReg ? (
-        <form className="contact-form-card enquiry-form dash-fullpage-form" onSubmit={handleSave}>
-          <div className="crud-form-head">
-            <h3>Manage Registration: {selectedReg.registrationNo}</h3>
-            <button type="button" className="crud-cancel-link" onClick={() => setSelectedReg(null)}>
+        <form
+          className="w-full space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+          onSubmit={handleSave}
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 className="text-lg font-extrabold text-[#0f214d]">
+              Manage Registration: {selectedReg.registrationNo}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setSelectedReg(null)}
+              className="text-xs font-bold text-[#1d4ed8] hover:underline"
+            >
               Back to List
             </button>
           </div>
 
-          <div className="reg-admin-summary">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-blue-100 bg-[#f4f8ff] p-4 text-xs leading-relaxed text-slate-700 sm:flex-row sm:items-center">
             <div>
-              <strong>{selectedReg.fullName}</strong> ({selectedReg.gender}, DOB: {selectedReg.dob})
+              <strong className="text-sm text-[#0f214d]">{selectedReg.fullName}</strong> (
+              {selectedReg.gender}, DOB: {selectedReg.dob})
               <br />
-              <span>Course: <strong>{selectedReg.course}</strong> • Mobile: {selectedReg.mobile} • Email: {selectedReg.email}</span>
+              <span>
+                Course: <strong className="text-[#0f214d]">{selectedReg.course}</strong> • Mobile:{' '}
+                {selectedReg.mobile} • Email: {selectedReg.email}
+              </span>
               <br />
-              <span>Parents: {selectedReg.fatherName} / {selectedReg.motherName}</span>
+              <span>
+                Parents: {selectedReg.fatherName} / {selectedReg.motherName}
+              </span>
               <br />
-              <span>Address: At {selectedReg.at}, Po {selectedReg.po}, Ps {selectedReg.ps}, Dist {selectedReg.dist}, Pin {selectedReg.pin}</span>
+              <span>
+                Address: At {selectedReg.at}, Po {selectedReg.po}, Ps {selectedReg.ps}, Dist{' '}
+                {selectedReg.dist}, Pin {selectedReg.pin}
+              </span>
             </div>
-            <div className="reg-admin-docs-links">
-              {selectedReg.photoUrl && <a href={selectedReg.photoUrl} target="_blank" rel="noopener noreferrer" className="btn-action-view">Photo</a>}
-              {selectedReg.signatureUrl && <a href={selectedReg.signatureUrl} target="_blank" rel="noopener noreferrer" className="btn-action-view">Signature</a>}
-              {selectedReg.aadhaarUrl && <a href={selectedReg.aadhaarUrl} target="_blank" rel="noopener noreferrer" className="btn-action-view">Aadhaar</a>}
+            <div className="flex flex-wrap gap-2">
+              {selectedReg.photoUrl && (
+                <a
+                  href={selectedReg.photoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0f214d] hover:bg-slate-50"
+                >
+                  Photo
+                </a>
+              )}
+              {selectedReg.signatureUrl && (
+                <a
+                  href={selectedReg.signatureUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0f214d] hover:bg-slate-50"
+                >
+                  Signature
+                </a>
+              )}
+              {selectedReg.aadhaarUrl && (
+                <a
+                  href={selectedReg.aadhaarUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0f214d] hover:bg-slate-50"
+                >
+                  Aadhaar
+                </a>
+              )}
             </div>
           </div>
 
-          <div className="crud-form-row-2">
-            <label>
-              <span>Application Status</span>
-              <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+                Application Status
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              >
                 <option value="Pending">Pending</option>
                 <option value="Verified">Verified</option>
                 <option value="Approved">Approved</option>
                 <option value="Rejected">Rejected</option>
               </select>
-            </label>
-            <label>
-              <span>Payment Status</span>
-              <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+                Payment Status
+              </label>
+              <select
+                value={paymentStatus}
+                onChange={(e) => setPaymentStatus(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              >
                 <option value="Pending">Pending</option>
                 <option value="Paid">Paid</option>
                 <option value="Partial">Partial</option>
               </select>
-            </label>
+            </div>
           </div>
 
-          <div className="crud-form-row-2">
-            <label>
-              <span>Amount Paid (₹)</span>
-              <input type="number" min="0" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} />
-            </label>
-            <label>
-              <span>Transaction / Receipt Reference</span>
-              <input type="text" value={transactionId} onChange={(e) => setTransactionId(e.target.value)} />
-            </label>
+          {status === 'Approved' && (
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+              <label className="mb-1.5 block text-xs font-extrabold text-[#0f214d]">
+                Student Portal Login Password (Sent to Student Email)
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex-1">
+                  <PasswordInput
+                    value={studentPassword}
+                    onChange={(e) => setStudentPassword(e.target.value)}
+                    placeholder={
+                      selectedReg.status === 'Approved'
+                        ? 'Enter new password to reset & email (leave blank to keep current)'
+                        : 'Set login password (leave blank to use mobile number)'
+                    }
+                    className="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8]"
+                  />
+                </div>
+                {selectedReg.mobile && (
+                  <button
+                    type="button"
+                    onClick={() => setStudentPassword(selectedReg.mobile)}
+                    className="shrink-0 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#1d4ed8] transition-colors hover:bg-blue-100"
+                  >
+                    Use Mobile ({selectedReg.mobile})
+                  </button>
+                )}
+              </div>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                When saved as Approved, a Student ID is created/updated in the Students section and the Student ID + Password are emailed to{' '}
+                <strong>{selectedReg.email || 'the student'}</strong>.
+              </p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+                Amount Paid (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={paymentAmount}
+                onChange={(e) => setPaymentAmount(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+                Transaction / Receipt Reference
+              </label>
+              <input
+                type="text"
+                value={transactionId}
+                onChange={(e) => setTransactionId(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
           </div>
 
-          <div className="crud-form-row-2">
-            <label>
-              <span>Era User ID</span>
-              <input type="text" placeholder="Assign Era User ID" value={eraUserId} onChange={(e) => setEraUserId(e.target.value)} />
-            </label>
-            <label>
-              <span>Era Password</span>
-              <input type="text" placeholder="Assign Era Password" value={eraPassword} onChange={(e) => setEraPassword(e.target.value)} />
-            </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">Era User ID</label>
+              <input
+                type="text"
+                placeholder="Assign Era User ID"
+                value={eraUserId}
+                onChange={(e) => setEraUserId(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">Era Password</label>
+              <input
+                type="text"
+                placeholder="Assign Era Password"
+                value={eraPassword}
+                onChange={(e) => setEraPassword(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
           </div>
 
-          <div className="crud-form-row-2">
-            <label>
-              <span>Roll Number (Admit Card)</span>
-              <input type="text" placeholder="e.g. SCA-2026-01" value={rollNumber} onChange={(e) => setRollNumber(e.target.value)} />
-            </label>
-            <label>
-              <span>Exam Date</span>
-              <input type="text" placeholder="e.g. 25 Dec 2026" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
-            </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+                Roll Number (Admit Card)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. SCA-2026-01"
+                value={rollNumber}
+                onChange={(e) => setRollNumber(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">Exam Date</label>
+              <input
+                type="text"
+                placeholder="e.g. 25 Dec 2026"
+                value={examDate}
+                onChange={(e) => setExamDate(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
           </div>
 
-          <div className="crud-form-row-2">
-            <label>
-              <span>Exam Center</span>
-              <input type="text" value={examCenter} onChange={(e) => setExamCenter(e.target.value)} />
-            </label>
-            <label>
-              <span>Certificate Number (Optional)</span>
-              <input type="text" placeholder="e.g. CERT-2026-001" value={certificateNo} onChange={(e) => setCertificateNo(e.target.value)} />
-            </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">Exam Center</label>
+              <input
+                type="text"
+                value={examCenter}
+                onChange={(e) => setExamCenter(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+                Certificate Number (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. CERT-2026-001"
+                value={certificateNo}
+                onChange={(e) => setCertificateNo(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+              />
+            </div>
           </div>
 
-          <label>
-            <span>Upload Certificate File (Optional PDF/Image)</span>
-            <input type="file" accept="application/pdf,image/*" onChange={(e) => setCertFile(e.target.files?.[0] || null)} />
-          </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">
+              Upload Certificate File (Optional PDF/Image)
+            </label>
+            <input
+              type="file"
+              accept="application/pdf,image/*"
+              onChange={(e) => setCertFile(e.target.files?.[0] || null)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#1d4ed8]"
+            />
+          </div>
 
-          <label>
-            <span>Admin Remarks</span>
-            <textarea rows="2" placeholder="Notes for student..." value={remarks} onChange={(e) => setRemarks(e.target.value)} />
-          </label>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-[#0f214d]">Admin Remarks</label>
+            <textarea
+              rows="2"
+              placeholder="Notes for student..."
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-[#0f214d] outline-none focus:border-[#1d4ed8] focus:bg-white"
+            />
+          </div>
 
-          <div className="crud-form-row-2">
-            <label className="crud-checkbox-row">
-              <input type="checkbox" checked={admitCardReady} onChange={(e) => setAdmitCardReady(e.target.checked)} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-[#0f214d]">
+              <input
+                type="checkbox"
+                checked={admitCardReady}
+                onChange={(e) => setAdmitCardReady(e.target.checked)}
+                className="h-4 w-4 accent-[#1d4ed8]"
+              />
               <span>Issue Admit Card (Visible in Check Status)</span>
             </label>
-            <label className="crud-checkbox-row">
-              <input type="checkbox" checked={certificateReady} onChange={(e) => setCertificateReady(e.target.checked)} />
+            <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-[#0f214d]">
+              <input
+                type="checkbox"
+                checked={certificateReady}
+                onChange={(e) => setCertificateReady(e.target.checked)}
+                className="h-4 w-4 accent-[#1d4ed8]"
+              />
               <span>Mark Certificate Ready</span>
             </label>
           </div>
 
-          <button type="submit" className="btn-primary-blue">
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-[#1d4ed8] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#1e40af] sm:w-auto"
+          >
             Save Registration Updates
           </button>
         </form>
       ) : (
-        <div className="portal-list-panel">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_4px_20px_rgba(15,33,77,0.05)] sm:p-6">
           {filteredRegistrations.length === 0 ? (
-            <p className="portal-empty">No student registrations submitted yet.</p>
+            <p className="py-8 text-center text-sm font-medium text-slate-500">
+              No student registrations submitted yet.
+            </p>
           ) : viewMode === 'grid' ? (
-            <div className="dash-fullpage-grid">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {pagedRegistrations.map((r) => (
-                <article key={r.id} className="dash-item-card">
-                  {r.photoUrl && <img src={r.photoUrl} alt={r.fullName} className="dash-item-cover" />}
-                  <div className="dash-item-body">
-                    <div className="notif-card-badges">
-                      <span className="modal-badge">{r.registrationNo}</span>
-                      <span className={`notif-status-pill ${r.status === 'Approved' ? 'is-live' : r.status === 'Rejected' ? 'is-off' : 'is-scheduled'}`}>
+                <article
+                  key={r.id}
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/50 transition-shadow hover:shadow-md"
+                >
+                  {r.photoUrl && (
+                    <img src={r.photoUrl} alt={r.fullName} className="h-44 w-full object-cover" />
+                  )}
+                  <div className="p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-block rounded-full bg-blue-50 px-3 py-0.5 text-[11px] font-bold text-[#1d4ed8]">
+                        {r.registrationNo}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${statusPillClass(r.status)}`}
+                      >
                         {r.status}
                       </span>
                     </div>
-                    <h4>{r.fullName}</h4>
-                    <p className="notif-card-sub">{r.course}</p>
-                    <p>Mobile: {r.mobile} • Payment: {r.paymentStatus} (₹{r.paymentAmount})</p>
-                    <div className="notif-card-meta">
+                    <h4 className="mt-2.5 text-base font-extrabold text-[#0f214d]">{r.fullName}</h4>
+                    <p className="mt-0.5 text-xs font-bold text-[#1d4ed8]">{r.course}</p>
+                    <p className="mt-1 text-xs text-slate-600">
+                      Mobile: {r.mobile} • Payment: {r.paymentStatus} (₹{r.paymentAmount})
+                    </p>
+                    <div className="mt-2 flex flex-col gap-0.5 text-[11px] text-slate-500">
                       <span>Era ID: {r.eraUserId || 'Not assigned'}</span>
-                      <span>Admit Card: {r.admitCardReady ? 'Issued' : 'Pending'} • Cert: {r.certificateReady ? 'Ready' : 'Pending'}</span>
+                      <span>
+                        Admit Card: {r.admitCardReady ? 'Issued' : 'Pending'} • Cert:{' '}
+                        {r.certificateReady ? 'Ready' : 'Pending'}
+                      </span>
                     </div>
-                    <div className="admin-actions-row">
-                      <button type="button" className="btn-action-edit" onClick={() => openManage(r)}>
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => openManage(r)}
+                        className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-[#1d4ed8] transition-colors hover:bg-blue-100"
+                      >
                         Manage / Approve
                       </button>
-                      <button type="button" className="btn-action-delete" onClick={() => onDeleteRegistration(r)}>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteRegistration(r)}
+                        className="rounded-lg bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                      >
                         Delete
                       </button>
                     </div>
@@ -239,39 +447,59 @@ function AdminRegistrationsTab({
               ))}
             </div>
           ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-data-table">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] border-collapse text-left">
                 <thead>
-                  <tr>
-                    <th>Sl. No</th>
-                    <th>Reg No</th>
-                    <th>Student</th>
-                    <th>Course</th>
-                    <th>Payment</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-extrabold tracking-wider text-slate-500 uppercase">
+                    <th className="px-4 py-3">Sl. No</th>
+                    <th className="px-4 py-3">Reg No</th>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Course</th>
+                    <th className="px-4 py-3">Payment</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100 text-sm">
                   {pagedRegistrations.map((r, idx) => (
-                    <tr key={r.id}>
-                      <td className="nowrap-cell"><strong>{(page - 1) * pageSize + idx + 1}</strong></td>
-                      <td className="nowrap-cell"><strong>{r.registrationNo}</strong></td>
-                      <td>
-                        <strong>{r.fullName}</strong>
-                        <div className="table-subtext">{r.mobile}</div>
+                    <tr key={r.id} className="transition-colors hover:bg-slate-50/70">
+                      <td className="px-4 py-3.5 font-bold whitespace-nowrap text-[#0f214d]">
+                        {(page - 1) * pageSize + idx + 1}
                       </td>
-                      <td>{r.course}</td>
-                      <td>{r.paymentStatus} (₹{r.paymentAmount})</td>
-                      <td>
-                        <span className={`notif-status-pill ${r.status === 'Approved' ? 'is-live' : r.status === 'Rejected' ? 'is-off' : 'is-scheduled'}`}>
+                      <td className="px-4 py-3.5 font-extrabold whitespace-nowrap text-[#0f214d]">
+                        {r.registrationNo}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <strong className="block font-extrabold text-[#0f214d]">{r.fullName}</strong>
+                        <span className="block text-xs text-slate-500">{r.mobile}</span>
+                      </td>
+                      <td className="px-4 py-3.5 text-slate-700">{r.course}</td>
+                      <td className="px-4 py-3.5 text-slate-700">
+                        {r.paymentStatus} (₹{r.paymentAmount})
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-extrabold ${statusPillClass(r.status)}`}
+                        >
                           {r.status}
                         </span>
                       </td>
-                      <td>
-                        <div className="admin-actions-row">
-                          <button type="button" className="btn-action-edit" onClick={() => openManage(r)}>Manage / Approve</button>
-                          <button type="button" className="btn-action-delete" onClick={() => onDeleteRegistration(r)}>Delete</button>
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openManage(r)}
+                            className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-[#1d4ed8] transition-colors hover:bg-blue-100"
+                          >
+                            Manage / Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteRegistration(r)}
+                            className="rounded-lg bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                          >
+                            Delete
+                          </button>
                         </div>
                       </td>
                     </tr>
